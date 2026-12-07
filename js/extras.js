@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '1.0.0';
+  const VERSION = '1.1.0';
 
   const version_label = document.getElementById('app-version');
   if (version_label) version_label.textContent = 'v' + VERSION;
@@ -79,7 +79,9 @@
       ok: button(0),
       back: button(1),
       select: button(8),
-      start: button(9)
+      start: button(9),
+      // Right stick, used to scroll long screens.
+      scroll: pads.map(p => p.axes[3] || 0).find(v => Math.abs(v) > 0.3) || 0
     };
   }
 
@@ -89,12 +91,21 @@
     const pad = read_pad();
     if (!game || !pad) return;
 
+    // The common menu handles the gamepad on its own.
+    if (window.Salle.isOpen()) {
+      previous = pad;
+      return;
+    }
+
     const pressed = key => pad[key] && !previous[key];
 
-    if (pressed('select')) toggle_fullscreen();
-    if (pressed('start')) {
-      if (game.state === 'playing') game.pauseGame();
-      else if (game.state === 'paused') game.resumeGame();
+    if (pressed('select')) {
+      if (game.state === 'playing' || game.state === 'paused') game.toggleHeadquarters();
+      else toggle_fullscreen();
+    }
+    // Start opens the common menu (js/socle.js), except over a game window where it closes it.
+    if (pressed('start') && game.openWindow()) {
+      document.getElementById(BACK_BUTTONS[game.openWindow()]).click();
       previous = pad;
       return;
     }
@@ -116,8 +127,16 @@
 
     const current = items[focus_index];
     const adjustable = current && (current.tagName === 'SELECT' || current.tagName === 'INPUT');
-    const step = (pressed('down') || (!adjustable && pressed('right'))) ? 1
-      : (pressed('up') || (!adjustable && pressed('left'))) ? -1 : 0;
+
+    // Codex: up and down scroll the entries, left and right move between the buttons.
+    const reading = screen.id === 'screen-codex';
+    const body = screen.querySelector('.modal-body');
+    if (body) {
+      const move = pad.scroll || (reading ? (pad.down ? 1 : 0) - (pad.up ? 1 : 0) : 0);
+      if (move) body.scrollTop += move * 14;
+    }
+    const step = ((!reading && pressed('down')) || (!adjustable && pressed('right'))) ? 1
+      : ((!reading && pressed('up')) || (!adjustable && pressed('left'))) ? -1 : 0;
 
     if (step) {
       focus_index = (focus_index + step + items.length) % items.length;

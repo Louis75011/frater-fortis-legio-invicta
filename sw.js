@@ -1,6 +1,9 @@
+// Frater Fortis : Legio Invicta.
 // Network first, cache as a fallback: the latest online version always wins.
-const VERSION = 'broforce-1.0.0';
-const FILES = ['./', 'index.html', 'js/extras.js', 'manifest.webmanifest', 'icons/icon.svg'];
+const VERSION = 'frater-fortis-1.1.0';
+// 'broforce-' caches come from the former name of the game.
+const PREFIXES = ['frater-fortis-', 'broforce-'];
+const FILES = ['./', 'index.html', 'js/socle.js', 'js/extras.js', 'manifest.webmanifest', 'icons/icon.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -8,7 +11,7 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k.startsWith('broforce-') && k !== VERSION).map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys.filter(k => PREFIXES.some(p => k.startsWith(p)) && k !== VERSION).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 

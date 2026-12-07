@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>BROFORCE: LEGIO INVICTA - 1 & 2 Joueurs Local</title>
+<title>Frater Fortis : Legio Invicta - 1 & 2 Joueurs Local</title>
 <meta name="description" content="Run-and-gun 2D rétro à un ou deux joueurs : clavier, manette ou tactile.">
 <meta name="theme-color" content="#09183B">
 <link rel="manifest" href="manifest.webmanifest">
@@ -116,6 +116,17 @@
   }
 
   .hidden { display: none !important; }
+  /* Title screen: scroll from the top instead of clipping when it is taller than the viewport */
+  #screen-title { justify-content: flex-start; padding-top: 56px; }
+  #screen-title > .title-emblem { margin-top: auto; }
+  #screen-title > .controls-hint-bar { margin-bottom: auto; flex-shrink: 0; }
+  #btn-portal { grid-column: 1 / -1; }
+  @media (max-width: 720px) {
+    #quick-bar .lbl, #gamepad-status { display: none; }
+  }
+  @media (max-width: 420px) {
+    #screen-title .main-title { font-size: 8vw; }
+  }
   .pad-focus { outline: 3px solid #FFF3C4 !important; outline-offset: 2px; }
   #app-version { position: absolute; right: 8px; bottom: 4px; font-size: 10px; color: #9BB4E8; }
 
@@ -141,6 +152,7 @@
   }
 
   .main-title {
+    white-space: nowrap;
     font-size: clamp(32px, 6.5vw, 68px);
     font-weight: 900;
     letter-spacing: 2px;
@@ -589,17 +601,18 @@
   <!-- Top-Right Quick Controls -->
   <div id="quick-bar">
     <div id="gamepad-status" class="gamepad-badge">🎮 Manette: 0</div>
-    <button id="btn-view-toggle" class="chip-btn" title="Basculer vue PC / Mobile">🖥️ Vue: Auto</button>
-    <button id="btn-fullscreen" class="chip-btn" title="Plein écran">⛶ Plein écran</button>
-    <button id="btn-mute-toggle" class="chip-btn" title="Couper/Activer le son (M)">🔊 Son: ON</button>
-    <button id="btn-pause-quick" class="chip-btn hidden" title="Pause (Échap)">⏸️ Pause</button>
+    <button id="btn-view-toggle" class="chip-btn" title="Basculer vue PC / Mobile">🖥️<span class="lbl"> Vue: Auto</span></button>
+    <button id="btn-fullscreen" class="chip-btn" title="Plein écran">⛶<span class="lbl"> Plein écran</span></button>
+    <button id="btn-mute-toggle" class="chip-btn" title="Couper/Activer le son (M)">🔊<span class="lbl"> Son: ON</span></button>
+    <button id="btn-hq" class="chip-btn hidden" title="Quartier général : codex, recommencer, carte (Tab)">📜<span class="lbl"> Légion</span></button>
+    <button id="btn-pause-quick" class="chip-btn" title="Pause et réglages (Échap)">⏸️<span class="lbl"> Pause</span></button>
   </div>
 
   <!-- TITLE SCREEN -->
   <div id="screen-title" class="screen-overlay">
     <div class="title-emblem">
       <div class="roman-subtitle">SENATUS POPULUSQUE ARCADE</div>
-      <h1 class="main-title">BROFORCE</h1>
+      <h1 class="main-title">FRATER FORTIS</h1>
       <div class="sub-banner">LEGIO INVICTA</div>
       <div style="color:#FFD166; font-size:clamp(11px, 1.8vw, 15px); font-weight:900; letter-spacing:3px; margin-top:7px; text-transform:uppercase; text-shadow:0 2px 6px #000;">
         ⚔️ FRATRES ARMATI • FUROR ET GLORIA ⚔️
@@ -611,11 +624,11 @@
 
     <div class="menu-grid">
       <button id="btn-start-1p" class="roman-btn primary">
-        ⚔️ 1 JUSOR (SOLO)
+        ⚔️ 1 LUSOR (SOLO)
         <span class="btn-sub">Campagne &amp; Arène Solo</span>
       </button>
       <button id="btn-start-2p" class="roman-btn primary">
-        🛡️ 2 JUSORES (COOP LOCAL)
+        🛡️ 2 LUSORES (COOP LOCAL)
         <span class="btn-sub">Guillaumus &amp; Florianus Ensemble</span>
       </button>
       <button id="btn-open-codex" class="roman-btn">
@@ -625,6 +638,10 @@
       <button id="btn-open-settings" class="roman-btn">
         ⚙️ RÉGLAGES &amp; VUES
         <span class="btn-sub">PC, Mobile Tactile, Manette, Musiques</span>
+      </button>
+      <button id="btn-portal" class="roman-btn">
+        🏛️ SALLE DE JEUX
+        <span class="btn-sub">Retour au portail des jeux</span>
       </button>
     </div>
 
@@ -740,8 +757,8 @@
               </select>
             </div>
             <div class="setting-row">
-              <span>Volume Général :</span>
-              <input type="range" id="set-volume" min="0" max="100" value="75">
+              <span>Volumes et difficulté :</span>
+              <button type="button" id="btn-set-volumes" class="chip-btn">🎚️ Régler</button>
             </div>
             <div class="setting-row">
               <span>Musique MIDI / Chiptune :</span>
@@ -767,13 +784,14 @@
     </div>
   </div>
 
-  <!-- PAUSE OVERLAY -->
+  <!-- HEADQUARTERS (mission menu; the pause menu itself comes from js/socle.js) -->
   <div id="screen-pause" class="screen-overlay hidden">
     <div class="banner-box">
-      <h2>⏸️ PAUSE TACTIQUE</h2>
+      <h2>📜 QUARTIER GÉNÉRAL</h2>
       <p style="color:#C9D6F0; font-size:14px;">La légion attend vos ordres, Commandant.</p>
       <div style="display:flex; flex-direction:column; gap:10px; margin-top:16px;">
         <button id="btn-resume" class="roman-btn primary">▶ REPRENDRE LE COMBAT</button>
+        <button id="btn-pause-codex" class="roman-btn">📜 CODEX MILITARIS</button>
         <button id="btn-pause-settings" class="roman-btn">⚙️ RÉGLAGES / VUE</button>
         <button id="btn-restart-level" class="roman-btn">🔄 RECOMMENCER LE NIVEAU</button>
         <button id="btn-quit-campaign" class="roman-btn">🗺️ CARTE DE CAMPAGNE</button>
@@ -812,10 +830,11 @@
   </div>
 </div>
 
+<script src="js/socle.js"></script>
 <script>
 /**
  * ============================================================================
- * BROFORCE: LEGIO INVICTA
+ * FRATER FORTIS : LEGIO INVICTA
  * Architecture modulaire complète en un seul fichier HTML5/Canvas/WebAudio.
  * ============================================================================
  */
@@ -907,7 +926,9 @@ class SoundEngine {
     this.ctx = null;
     this.muted = false;
     this.musicEnabled = true;
-    this.volume = 0.75;
+    this.musicVolume = 0.75;
+    this.sfxVolume = 0.75;
+    this.buses = null;
     this.bgmTimer = null;
     this.bgmStep = 0;
     this.isPlayingBgm = false;
@@ -920,6 +941,10 @@ class SoundEngine {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (AudioCtx) {
         this.ctx = new AudioCtx();
+        this.buses = { music: this.ctx.createGain(), sfx: this.ctx.createGain() };
+        this.buses.music.connect(this.ctx.destination);
+        this.buses.sfx.connect(this.ctx.destination);
+        this.applyGains();
       }
     }
     if (this.ctx && this.ctx.state === 'suspended') {
@@ -927,12 +952,26 @@ class SoundEngine {
     }
   }
 
-  setVolume(val) {
-    this.volume = Math.max(0, Math.min(1, val));
+  // Slider values 0..1. The default slider position (0.8) gives the historical 0.75 level.
+  setVolumes({ music, sfx }) {
+    this.musicVolume = Math.max(0, Math.min(1, music)) * 0.9375;
+    this.sfxVolume = Math.max(0, Math.min(1, sfx)) * 0.9375;
+    this.applyGains();
+  }
+
+  applyGains() {
+    if (!this.buses) return;
+    this.buses.music.gain.value = this.muted ? 0 : this.musicVolume;
+    this.buses.sfx.gain.value = this.muted ? 0 : this.sfxVolume;
+  }
+
+  isSilent(channel) {
+    return this.muted || !this.ctx || (channel === 'music' ? this.musicVolume : this.sfxVolume) <= 0;
   }
 
   toggleMute() {
     this.muted = !this.muted;
+    this.applyGains();
     if (!this.muted) {
       this.init();
       if (!this.isPlayingBgm && this.musicEnabled) this.startMusic();
@@ -953,9 +992,9 @@ class SoundEngine {
     }
   }
 
-  playTone(freq, type, duration, vol = 0.25, slideTo = null) {
-    if (this.muted || !this.ctx || this.volume <= 0 || freq <= 0) return;
-    if (this.ctx.state === 'suspended') {
+  playTone(freq, type, duration, vol = 0.25, slideTo = null, channel = 'sfx') {
+    if (this.isSilent(channel) || freq <= 0) return;
+    if (this.ctx.state === 'suspended' && !document.hidden) {
       this.ctx.resume().catch(() => {});
     }
     const now = this.ctx.currentTime;
@@ -966,29 +1005,29 @@ class SoundEngine {
     if (slideTo) {
       osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
     }
-    const finalVol = vol * this.volume;
-    gain.gain.setValueAtTime(finalVol, now);
+    gain.gain.setValueAtTime(vol, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
     osc.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this.buses[channel]);
     osc.start(now);
     osc.stop(now + duration);
   }
 
+  // Drums only belong to the soundtrack.
   playDrum(type) {
-    if (this.muted || !this.ctx || this.volume <= 0) return;
+    if (this.isSilent('music')) return;
     if (type === 'kick') {
-      this.playTone(135, 'sine', 0.11, 0.14, 36);
+      this.playTone(135, 'sine', 0.11, 0.14, 36, 'music');
     } else if (type === 'snare') {
-      this.playNoise(0.08, 0.07, 1900);
-      this.playTone(190, 'triangle', 0.05, 0.06, 70);
+      this.playNoise(0.08, 0.07, 1900, 'music');
+      this.playTone(190, 'triangle', 0.05, 0.06, 70, 'music');
     } else if (type === 'hat') {
-      this.playNoise(0.03, 0.03, 5800);
+      this.playNoise(0.03, 0.03, 5800, 'music');
     }
   }
 
-  playNoise(duration, vol = 0.35, filterFreq = 900) {
-    if (this.muted || !this.ctx || this.volume <= 0) return;
+  playNoise(duration, vol = 0.35, filterFreq = 900, channel = 'sfx') {
+    if (this.isSilent(channel)) return;
     const now = this.ctx.currentTime;
     const bufferSize = Math.max(1, Math.floor(this.ctx.sampleRate * duration));
     const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
@@ -1005,12 +1044,12 @@ class SoundEngine {
     filter.frequency.exponentialRampToValueAtTime(120, now + duration);
 
     const gain = this.ctx.createGain();
-    gain.gain.setValueAtTime(vol * this.volume, now);
+    gain.gain.setValueAtTime(vol, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
     noise.connect(filter);
     filter.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this.buses[channel]);
     noise.start(now);
   }
 
@@ -1091,7 +1130,7 @@ class SoundEngine {
     this.isPlayingBgm = true;
     const track = MUSIC_TRACKS[this.currentTrackKey] || MUSIC_TRACKS.nutcracker;
     this.bgmTimer = setInterval(() => {
-      if (this.muted || !this.musicEnabled || !this.ctx) return;
+      if (this.muted || !this.musicEnabled || !this.ctx || document.hidden) return;
       if (this.ctx.state === 'suspended') {
         this.ctx.resume().catch(() => {});
         return;
@@ -1103,20 +1142,20 @@ class SoundEngine {
 
       if (this.currentTrackKey === 'nutcracker') {
         // Simili MIDI Casse-Noisette : bois/cuivres + pizzicato + clochettes Célesta
-        if (leadNote > 0) this.playTone(leadNote, 'triangle', 0.14, 0.085);
-        if (bassNote > 0) this.playTone(bassNote, 'sine', 0.16, 0.09);
+        if (leadNote > 0) this.playTone(leadNote, 'triangle', 0.14, 0.085, null, 'music');
+        if (bassNote > 0) this.playTone(bassNote, 'sine', 0.16, 0.09, null, 'music');
         const cel = track.celesta ? track.celesta[idx % track.celesta.length] : 0;
         if (cel > 0) {
-          this.playTone(cel, 'sine', 0.18, 0.075);
-          this.playTone(cel * 2, 'sine', 0.09, 0.025);
+          this.playTone(cel, 'sine', 0.18, 0.075, null, 'music');
+          this.playTone(cel * 2, 'sine', 0.09, 0.025, null, 'music');
         }
         if (idx % 4 === 0) this.playDrum('kick');
         else if (idx % 4 === 2) this.playDrum('snare');
       } else {
         const arpNote = track.arp ? track.arp[idx % track.arp.length] : 0;
-        if (leadNote > 0) this.playTone(leadNote, 'triangle', 0.15, 0.065);
-        if (bassNote > 0) this.playTone(bassNote, 'sawtooth', 0.17, 0.055);
-        if (arpNote > 0 && idx % 2 === 1) this.playTone(arpNote, 'sine', 0.09, 0.035);
+        if (leadNote > 0) this.playTone(leadNote, 'triangle', 0.15, 0.065, null, 'music');
+        if (bassNote > 0) this.playTone(bassNote, 'sawtooth', 0.17, 0.055, null, 'music');
+        if (arpNote > 0 && idx % 2 === 1) this.playTone(arpNote, 'sine', 0.09, 0.035, null, 'music');
 
         if (idx % 4 === 0) this.playDrum('kick');
         else if (idx % 4 === 2) this.playDrum('snare');
@@ -1336,6 +1375,14 @@ const ENEMY_CODEX = [
     threat: 80
   },
   {
+    id: 'praetorian',
+    name: 'PRAETORIANUS',
+    subtitle: 'Commando d’Élite (Niv. 4)',
+    desc: 'Garde d’élite en armure pourpre à cimier rouge, plus résistante que le fantassin. Tire par doublés : baissez-vous et attendez le second trait.',
+    hp: 55,
+    threat: 78
+  },
+  {
     id: 'kassandrum',
     name: 'KASSANDRUM LA TIMP',
     subtitle: 'Boss Direct Niveau V - Arx Tyranni',
@@ -1382,7 +1429,7 @@ const ARSENAL_CODEX = [
     id: 'heli',
     name: 'Hélicoptère d’Extraction',
     subtitle: 'Pilotage Final',
-    desc: 'Une fois accroché à l’échelle, pilotez directement l’hélicoptère avec vos touches directionnelles et mitraillez la zone jusqu’à la sortie !'
+    desc: 'Une fois accroché à l’échelle, pilotez l’hélicoptère avec vos touches directionnelles et mitraillez la zone avant le décollage. En coop, tous les survivants montent et chacun peut piloter.'
   }
 ];
 
@@ -1398,7 +1445,11 @@ class InputManager {
     this.keyPreset = 'azerty';
     this.viewMode = 'auto';
     this.isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+    this.usedTouch = false;
     this.gamepadCount = 0;
+    // Gamepad presses are latched like keyboard presses, so hit-stop cannot swallow them.
+    this.padPrev = [null, null];
+    this.padJust = [{}, {}];
 
     window.addEventListener('keydown', (e) => {
       if (!this.keys[e.code]) this.justPressed[e.code] = true;
@@ -1412,6 +1463,7 @@ class InputManager {
       this.keys[e.code] = false;
     });
 
+    window.addEventListener('blur', () => this.clear());
     window.addEventListener('gamepadconnected', () => this.updateGamepadCount());
     window.addEventListener('gamepaddisconnected', () => this.updateGamepadCount());
     this.setupTouchButtons();
@@ -1460,7 +1512,29 @@ class InputManager {
   shouldShowMobileHUD() {
     if (this.viewMode === 'mobile') return true;
     if (this.viewMode === 'pc') return false;
-    return this.isTouchDevice && window.innerWidth <= 920;
+    // Tablets and large phones are wider than 920 px: trust the pointer type or an actual touch.
+    const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    return coarse || this.usedTouch || (this.isTouchDevice && window.innerWidth <= 920);
+  }
+
+  clear() {
+    this.keys = {};
+    for (const action of Object.keys(this.touchState)) this.touchState[action] = false;
+    document.querySelectorAll('.t-btn.pressed').forEach(btn => btn.classList.remove('pressed'));
+    this.endFrame();
+  }
+
+  latchPads() {
+    for (let i = 0; i < 2; i++) {
+      const gp = this.readGamepad(i);
+      const prev = this.padPrev[i] || {};
+      if (gp) {
+        for (const action of ['jump', 'melee', 'special']) {
+          if (gp[action] && !prev[action]) this.padJust[i][action] = true;
+        }
+      }
+      this.padPrev[i] = gp;
+    }
   }
 
   readGamepad(padIndex) {
@@ -1540,17 +1614,12 @@ class InputManager {
       if (gp.right) out.right = true;
       if (gp.up) out.up = true;
       if (gp.down) out.down = true;
-      if (gp.jump && !this._prevGpJump?.[playerIndex]) out.jump = true;
       if (gp.fire) out.fire = true;
-      if (gp.melee && !this._prevGpMelee?.[playerIndex]) out.melee = true;
-      if (gp.special && !this._prevGpSpec?.[playerIndex]) out.special = true;
-      this._prevGpJump = this._prevGpJump || {};
-      this._prevGpMelee = this._prevGpMelee || {};
-      this._prevGpSpec = this._prevGpSpec || {};
-      this._prevGpJump[playerIndex] = gp.jump;
-      this._prevGpMelee[playerIndex] = gp.melee;
-      this._prevGpSpec[playerIndex] = gp.special;
     }
+    const just = this.padJust[playerIndex];
+    if (just.jump) out.jump = true;
+    if (just.melee) out.melee = true;
+    if (just.special) out.special = true;
 
     return out;
   }
@@ -1558,6 +1627,7 @@ class InputManager {
   endFrame() {
     this.justPressed = {};
     this.touchJust = { jump: false, melee: false, special: false, up: false };
+    this.padJust = [{}, {}];
   }
 }
 
@@ -1883,6 +1953,7 @@ class PixelRenderer {
     if (enemy.type === 'sniper')    { armorColor = '#312E81'; helmetColor = '#1E1B4B'; }
     if (enemy.type === 'pyro')      { armorColor = '#B45309'; helmetColor = '#78350F'; }
     if (enemy.type === 'shield')    { armorColor = '#334155'; helmetColor = '#0F172A'; }
+    if (enemy.type === 'praetorian') { armorColor = '#6B21A8'; helmetColor = '#F3AF21'; }
 
     ctx.fillStyle = armorColor;
     ctx.fillRect(-6, -22, 12, 13);
@@ -1899,6 +1970,11 @@ class PixelRenderer {
 
     ctx.fillStyle = '#FF3B30';
     ctx.fillRect(2, -27, 2, 2);
+
+    if (enemy.type === 'praetorian') {
+      ctx.fillStyle = '#C82333';
+      ctx.fillRect(-4, -37, 9, 5);
+    }
 
     ctx.fillStyle = '#18181B';
     ctx.fillRect(-1, -18, 15, 4);
@@ -2144,6 +2220,16 @@ class PixelRenderer {
  * 5. TILEMAP & DESTRUCTIBLE WORLD (Avec Biomes Multiples)
  * ============================================================================ */
 const TILE_SIZE = 24;
+// Share of an enemy blast radius that actually reaches a player's body.
+const ENEMY_BLAST_RATIO = 0.6;
+// Seconds of piloting before the extraction, and the final fly-away part of it.
+const HELI_FLIGHT_TIME = 8;
+const HELI_LEAVE_TIME = 1.2;
+const DIFFICULTY_RULES = {
+  facile:    { lives: 4, enemies: 0.8 },
+  normal:    { lives: 3, enemies: 1 },
+  difficile: { lives: 2, enemies: 1.2 }
+};
 const BIOME_STYLES = {
   frontier: { skyTop: '#0B1D48', skyBot: '#295296', dirtTop: '#4D7C0F', dirtBody: '#784824', rock: '#57534E' },
   jungle:   { skyTop: '#06241B', skyBot: '#134E4A', dirtTop: '#15803D', dirtBody: '#3F2E21', rock: '#374151' },
@@ -2410,6 +2496,13 @@ class Projectile {
     this.radius = opts.radius || 3;
     this.life = opts.life || 1.5;
     this.dead = false;
+    // A piercing shot crosses a target over several frames but must hit it only once.
+    this.hitSet = new Set();
+  }
+
+  detonate(game, damage, hurtEnemies) {
+    game.triggerExplosion(this.x, this.y, this.expRadius, damage, hurtEnemies);
+    if (this.owner === 'enemy') game.blastPlayers(this.x, this.y, this.expRadius * ENEMY_BLAST_RATIO);
   }
 
   update(dt, game) {
@@ -2438,7 +2531,7 @@ class Projectile {
     this.y += this.vy * dt;
     this.life -= dt;
     if (this.life <= 0) {
-      if (this.explosive) game.triggerExplosion(this.x, this.y, this.expRadius, 45, false);
+      if (this.explosive) this.detonate(game, 45, false);
       this.dead = true;
       return;
     }
@@ -2464,7 +2557,7 @@ class Projectile {
         return;
       }
       if (this.explosive) {
-        game.triggerExplosion(this.x, this.y, this.expRadius, 55, true);
+        this.detonate(game, 55, true);
         this.dead = true;
       } else {
         game.map.damageTile(c, r, Math.ceil(this.damage * 0.45), game);
@@ -2475,8 +2568,9 @@ class Projectile {
     }
 
     for (const prop of game.props) {
-      if (prop.dead) continue;
+      if (prop.dead || this.hitSet.has(prop)) continue;
       if (Math.abs(this.x - prop.x) < 12 && Math.abs(this.y - (prop.y - 12)) < 14) {
+        this.hitSet.add(prop);
         prop.hit(this.vx, game);
         if (!this.piercing) { this.dead = true; return; }
       }
@@ -2491,7 +2585,7 @@ class Projectile {
       }
 
       for (const enemy of game.enemies) {
-        if (enemy.dead) continue;
+        if (enemy.dead || this.hitSet.has(enemy)) continue;
         const eh = enemy.type === 'crux_joachimus' ? 18 : 28;
         if (Math.abs(this.x - enemy.x) < 14 && this.y > enemy.y - eh && this.y < enemy.y + 4) {
           if (enemy.type === 'shield' && !this.piercing && !this.explosive && this.y < enemy.y - 10) {
@@ -2502,6 +2596,7 @@ class Projectile {
               return;
             }
           }
+          this.hitSet.add(enemy);
           if (this.explosive) {
             game.triggerExplosion(this.x, this.y, this.expRadius, this.damage, true);
           } else {
@@ -2511,8 +2606,9 @@ class Projectile {
         }
       }
 
-      if (game.boss && !game.boss.dead) {
+      if (game.boss && !game.boss.dead && !this.hitSet.has(game.boss)) {
         if (Math.abs(this.x - game.boss.x) < 34 && this.y > game.boss.y - 68 && this.y < game.boss.y) {
+          this.hitSet.add(game.boss);
           if (this.explosive) {
             game.triggerExplosion(this.x, this.y, this.expRadius, this.damage, true);
           } else {
@@ -2526,11 +2622,8 @@ class Projectile {
         if (p.dead || p.invuln > 0 || p.inHeli) continue;
         const hitTop = p.isCrouching ? (p.y - 16) : (p.y - 28);
         if (Math.abs(this.x - p.x) < 10 && this.y > hitTop && this.y < p.y) {
-          if (this.explosive) {
-            game.triggerExplosion(this.x, this.y, this.expRadius, 30, false);
-          } else {
-            p.hurt(game);
-          }
+          p.hurt(game);
+          if (this.explosive) this.detonate(game, 30, false);
           this.dead = true;
           return;
         }
@@ -2834,7 +2927,8 @@ class Player {
 
     this.moveAndCollide(dt, game.map);
 
-    if (this.y > game.map.rows * TILE_SIZE + 40) {
+    // Everything below the map reads as solid, so reaching the bottom edge means a fall into a pit.
+    if (this.y >= game.map.rows * TILE_SIZE) {
       this.hurt(game, true);
     }
 
@@ -2884,14 +2978,16 @@ class Player {
     this.y += this.vy * dt;
     this.onGround = false;
 
-    const cL = Math.floor((this.x - halfW) / TILE_SIZE);
-    const cR = Math.floor((this.x + halfW) / TILE_SIZE);
+    // Slightly narrower than the horizontal box: a wall merely touched is neither floor nor ceiling.
+    const cL = Math.floor((this.x - halfW + 0.5) / TILE_SIZE);
+    const cR = Math.floor((this.x + halfW - 0.5) / TILE_SIZE);
 
     if (this.vy >= 0) {
       const rFoot = Math.floor(this.y / TILE_SIZE);
-      const prevFoot = Math.floor(prevY / TILE_SIZE);
+      // A platform holds feet that were on or above its top (a drop-through starts 6 px below).
+      const fromAbove = prevY <= rFoot * TILE_SIZE + 0.01;
       for (let c = cL; c <= cR; c++) {
-        if (map.isSolid(c, rFoot) || (map.isPlatform(c, rFoot) && prevFoot < rFoot)) {
+        if (map.isSolid(c, rFoot) || (map.isPlatform(c, rFoot) && fromAbove)) {
           this.y = rFoot * TILE_SIZE;
           this.vy = 0;
           this.onGround = true;
@@ -3030,6 +3126,11 @@ class Player {
         game.triggerHitStop(0.03);
       }
     }
+    const boss = game.boss;
+    if (boss && !boss.dead && Math.abs(boss.x - reachX) < 40 && reachY > boss.y - 68 && reachY < boss.y + 4) {
+      boss.takeDamage(45, game);
+      game.triggerHitStop(0.03);
+    }
     for (const cage of game.cages) {
       if (!cage.opened && Math.abs(cage.x - reachX) < 26 && Math.abs((cage.y - 16) - reachY) < 26) {
         cage.open(game);
@@ -3059,24 +3160,22 @@ class Player {
       game.sound.sfxShoot('arc');
       for (let i = 0; i < 5; i++) {
         const boltX = this.x + this.facing * (45 + i * 44);
-        setTimeout(() => {
-          if (game.state === 'playing') {
-            game.sound.sfxShoot('arc');
-            game.projectiles.push(new Projectile({
-              x: boltX,
-              y: Math.max(16, this.y - 260),
-              vx: 0,
-              vy: 720,
-              owner: 'player',
-              damage: 75,
-              explosive: true,
-              expRadius: 52,
-              color: '#38BDF8',
-              radius: 5,
-              life: 1.2
-            }));
-          }
-        }, i * 85);
+        game.schedule(i * 0.085, () => {
+          game.sound.sfxShoot('arc');
+          game.projectiles.push(new Projectile({
+            x: boltX,
+            y: Math.max(16, this.y - 260),
+            vx: 0,
+            vy: 720,
+            owner: 'player',
+            damage: 75,
+            explosive: true,
+            expRadius: 52,
+            color: '#38BDF8',
+            radius: 5,
+            life: 1.2
+          }));
+        });
       }
     } else if (this.heroId === 'luigus') {
       game.sound.sfxShoot('spectral');
@@ -3122,23 +3221,21 @@ class Player {
       game.sound.sfxExplosion(false);
       for (let i = 0; i < 6; i++) {
         const dropX = this.x + this.facing * (40 + i * 36);
-        setTimeout(() => {
-          if (game.state === 'playing') {
-            game.projectiles.push(new Projectile({
-              x: dropX,
-              y: Math.max(20, this.y - 240),
-              vx: (Math.random() - 0.5) * 30,
-              vy: 420,
-              owner: 'player',
-              damage: 70,
-              explosive: true,
-              expRadius: 56,
-              color: '#F3AF21',
-              radius: 5,
-              life: 1.5
-            }));
-          }
-        }, i * 95);
+        game.schedule(i * 0.095, () => {
+          game.projectiles.push(new Projectile({
+            x: dropX,
+            y: Math.max(20, this.y - 240),
+            vx: (Math.random() - 0.5) * 30,
+            vy: 420,
+            owner: 'player',
+            damage: 70,
+            explosive: true,
+            expRadius: 56,
+            color: '#F3AF21',
+            radius: 5,
+            life: 1.5
+          }));
+        });
       }
     } else if (this.heroId === 'florianus') {
       game.sound.sfxShoot('rocket');
@@ -3225,7 +3322,7 @@ class Enemy {
     this.vx = 0;
     this.vy = 0;
     this.type = type;
-    const hpMap = { hillardum: 15, crux_joachimus: 28, grunt: 28, sniper: 34, grenadier: 40, drone: 32, pyro: 50, shield: 80 };
+    const hpMap = { hillardum: 15, crux_joachimus: 28, grunt: 28, sniper: 34, grenadier: 40, drone: 32, pyro: 50, shield: 80, praetorian: 55 };
     this.hp = hpMap[type] || 30;
     this.facing = -1;
     this.anim = Math.random() * 5;
@@ -3279,7 +3376,6 @@ class Enemy {
           }
         } else if (this.type === 'drone') {
           this.vx = this.facing * 95;
-          this.vy = Math.sin(this.anim * 4) * 35;
           if (this.shootCooldown <= 0 && Math.abs(nearest.x - this.x) < 160) {
             this.shootCooldown = 1.4;
             game.projectiles.push(new Projectile({
@@ -3307,6 +3403,21 @@ class Enemy {
               vx: this.facing * 540, vy: 0,
               owner: 'enemy', damage: 25, color: '#F43F5E', radius: 3, life: 1.4
             }));
+          }
+        } else if (this.type === 'praetorian') {
+          this.vx = bestDist > 130 ? this.facing * 65 : 0;
+          if (this.shootCooldown <= 0) {
+            this.shootCooldown = 1.9;
+            const volley = () => {
+              if (this.dead) return;
+              game.projectiles.push(new Projectile({
+                x: this.x + this.facing * 14, y: this.y - 17,
+                vx: this.facing * 300, vy: 0,
+                owner: 'enemy', damage: 15, color: '#C084FC'
+              }));
+            };
+            volley();
+            game.schedule(0.18, volley);
           }
         } else if (this.type === 'shield') {
           this.vx = bestDist > 65 ? this.facing * 48 : 0;
@@ -3361,6 +3472,8 @@ class Enemy {
 
     if (this.type !== 'drone') {
       this.vy += 1100 * dt;
+    } else {
+      this.vy = Math.sin(this.anim * 4) * 35;
     }
     this.x += this.vx * dt;
 
@@ -3379,9 +3492,11 @@ class Enemy {
         this.y = rFoot * TILE_SIZE;
         this.vy = 0;
       }
+    } else {
+      this.y += this.vy * dt;
     }
 
-    if (this.y > game.map.rows * TILE_SIZE + 30) {
+    if (this.y >= game.map.rows * TILE_SIZE) {
       this.dead = true;
     }
   }
@@ -3417,6 +3532,8 @@ class Enemy {
       PixelRenderer.drawNameTag(ctx, this.x, this.y - 52, 'PIERRA HILLARDUM');
     } else if (this.type === 'crux_joachimus') {
       PixelRenderer.drawNameTag(ctx, this.x, this.y - 32, 'CRUX JOACHIMUS');
+    } else if (this.type === 'praetorian') {
+      PixelRenderer.drawNameTag(ctx, this.x, this.y - 48, 'PRAETORIANUS', '#E9D5FF');
     }
   }
 }
@@ -3435,6 +3552,7 @@ class Boss {
     this.attackTimer = 1.6;
     this.tauntTimer = 1.2;
     this.activated = false;
+    this.awakeFromStart = false;
     this.dead = false;
   }
 
@@ -3443,22 +3561,32 @@ class Boss {
     this.anim += dt;
     this.hitFlash = Math.max(0, this.hitFlash - dt);
 
-    const p = game.players.find(pl => !pl.dead && !pl.inHeli);
-    if (!p) return;
+    const targets = game.players.filter(pl => !pl.dead && !pl.inHeli);
+    if (!targets.length) return;
+    let p = targets[0];
+    for (const pl of targets) {
+      if (Math.abs(pl.x - this.x) < Math.abs(p.x - this.x)) p = pl;
+    }
 
-    if (!this.activated && Math.abs(p.x - this.x) < 380) {
+    if (!this.activated && (this.awakeFromStart || Math.abs(p.x - this.x) < 380)) {
       this.activated = true;
       game.sound.setTrack('furor');
-      const bannerText = this.bossStyle === 'kassandrum'
-        ? 'KASSANDRUM LA TIMP : « VOUS NE PASSEREZ PAS ! »'
-        : `BOSS : ${this.name} !`;
-      game.floatingTexts.push(new FloatingText(this.x, this.y - 84, bannerText, '#EF4444'));
+      if (this.bossStyle === 'kassandrum') {
+        game.showBanner('KASSANDRUM LA TIMP : « VOUS NE PASSEREZ PAS ! »', 3.5);
+      } else {
+        game.floatingTexts.push(new FloatingText(this.x, this.y - 84, `BOSS : ${this.name} !`, '#EF4444'));
+      }
     }
     if (!this.activated) return;
 
     this.facing = p.x >= this.x ? 1 : -1;
     const moveSpd = this.bossStyle === 'kassandrum' ? 68 : (this.bossStyle === 'vipera' ? 85 : 32);
-    this.x += this.facing * moveSpd * dt;
+    if (Math.abs(p.x - this.x) > 4) {
+      let nextX = this.x + this.facing * moveSpd * dt;
+      // Never camp the respawn point.
+      if (this.facing < 0) nextX = Math.max(nextX, Math.min(this.x, game.spawnPoint.x + 90));
+      this.x = nextX;
+    }
 
     if (this.bossStyle === 'kassandrum') {
       this.tauntTimer -= dt;
@@ -3473,27 +3601,33 @@ class Boss {
       this.y = (game.groundY - 4) * TILE_SIZE + Math.sin(this.anim * 2.5) * 28;
     }
 
+    // Contact damage (hurt() ignores invulnerable players).
+    for (const pl of targets) {
+      if (Math.abs(pl.x - this.x) < 26 && pl.y > this.y - 58 && pl.y - pl.h < this.y) {
+        pl.hurt(game);
+      }
+    }
+
     this.attackTimer -= dt;
     if (this.attackTimer <= 0) {
       this.attackTimer = this.bossStyle === 'kassandrum' ? 1.55 : (this.hp < this.maxHp * 0.5 ? 1.35 : 1.9);
       game.sound.sfxShoot(this.bossStyle === 'kassandrum' ? 'arc' : 'rocket');
       const bulletColor = this.bossStyle === 'kassandrum' ? '#FACC15' : '#EF4444';
       for (let i = 0; i < 3; i++) {
-        setTimeout(() => {
-          if (!this.dead && game.state === 'playing') {
-            game.projectiles.push(new Projectile({
-              x: this.x + this.facing * 26,
-              y: this.y - 34 + i * 7,
-              vx: this.facing * (this.bossStyle === 'kassandrum' ? 375 : 330),
-              vy: (i - 1) * 35,
-              owner: 'enemy',
-              damage: 20,
-              color: bulletColor,
-              radius: 4,
-              life: 1.8
-            }));
-          }
-        }, i * 110);
+        game.schedule(i * 0.11, () => {
+          if (this.dead) return;
+          game.projectiles.push(new Projectile({
+            x: this.x + this.facing * 26,
+            y: this.y - 34 + i * 7,
+            vx: this.facing * (this.bossStyle === 'kassandrum' ? 375 : 330),
+            vy: (i - 1) * 35,
+            owner: 'enemy',
+            damage: 20,
+            color: bulletColor,
+            radius: 4,
+            life: 1.8
+          }));
+        });
       }
       game.projectiles.push(new Projectile({
         x: this.x + this.facing * 12,
@@ -3525,9 +3659,9 @@ class Boss {
       game.addShake(18);
       game.triggerHitStop(0.08);
       for (let i = 0; i < 6; i++) {
-        setTimeout(() => {
+        game.schedule(i * 0.12, () => {
           game.triggerExplosion(this.x + (Math.random() - 0.5) * 60, this.y - Math.random() * 55, 65, 50, true);
-        }, i * 120);
+        });
       }
       if (game.heli) {
         game.heli.summon(game);
@@ -3560,7 +3694,8 @@ class ExtractionHeli {
     this.rotorPhase = 0;
     this.ladderLen = 0;
     this.gunTimer = 0;
-    this.exitX = x + 360;
+    this.flightTimer = HELI_FLIGHT_TIME;
+    this.bombTimer = 0;
   }
 
   summon(game) {
@@ -3568,13 +3703,16 @@ class ExtractionHeli {
     game.floatingTexts.push(new FloatingText(this.x, this.targetY - 20, 'HELICOPTERUM EXTRACTIONIS!', '#38BDF8'));
   }
 
+  // Take off once every surviving player is aboard. Checked every frame, so a
+  // partner dying after the first boarding cannot lock the level.
   boardPlayer(player, game) {
+    if (this.departing) return;
     const alivePlayers = game.players.filter(p => !p.dead);
-    if (alivePlayers.every(p => p.inHeli)) {
+    if (alivePlayers.length && alivePlayers.every(p => p.inHeli)) {
       this.departing = true;
       this.pilotControl = true;
       game.sound.sfxRescue();
-      game.floatingTexts.push(new FloatingText(this.x, this.y - 34, 'PILOTEZ L’HÉLICO ! (DIRECTIONS + TIR)', '#FFD166'));
+      game.showBanner('PILOTEZ L’HÉLICO ! (DIRECTIONS + TIR)', 2.5);
     }
   }
 
@@ -3588,49 +3726,64 @@ class ExtractionHeli {
       if (Math.abs(this.y - this.targetY) < 12) {
         this.ladderLen = Math.min(48, this.ladderLen + 80 * dt);
       }
-    } else {
-      const inp = game.input.getPlayerInput(0, game.twoPlayer);
-      let moveX = 160;
-      let moveY = -55;
-      if (inp.right) moveX = 280;
-      if (inp.left) moveX = -140;
-      if (inp.up) moveY = -175;
-      if (inp.down) moveY = 145;
+      this.boardPlayer(null, game);
+      return;
+    }
 
-      this.x += moveX * dt;
-      this.y = Math.max(45, Math.min((game.groundY - 2) * TILE_SIZE, this.y + moveY * dt));
+    // Every surviving player can steer and shoot.
+    const inp = { left: false, right: false, up: false, down: false, fire: false };
+    for (const p of game.players) {
+      if (p.dead) continue;
+      p.inHeli = true;
+      const own = game.input.getPlayerInput(p.index, game.twoPlayer);
+      for (const key of Object.keys(inp)) inp[key] = inp[key] || own[key];
+    }
 
-      for (const p of game.players) {
-        if (!p.dead) {
-          p.x = this.x;
-          p.y = this.y;
-        }
-      }
+    this.flightTimer -= dt;
+    const leaving = this.flightTimer <= HELI_LEAVE_TIME;
+    let moveX = 0;
+    let moveY = 0;
+    if (inp.right) moveX = 240;
+    if (inp.left) moveX = -240;
+    if (inp.up) moveY = -175;
+    if (inp.down) moveY = 145;
+    if (leaving) { moveX = 240; moveY = -150; }
 
-      if (inp.fire && this.gunTimer <= 0) {
-        this.gunTimer = 0.09;
-        game.sound.sfxShoot('minigun');
-        game.projectiles.push(new Projectile({
-          x: this.x + 28,
-          y: this.y + 4,
-          vx: 520,
-          vy: 140 + (Math.random() - 0.5) * 50,
-          owner: 'player',
-          damage: 35,
-          explosive: true,
-          expRadius: 42,
-          color: '#FACC15',
-          radius: 4,
-          life: 1.2
-        }));
-      }
+    this.x = Math.max(4 * TILE_SIZE, Math.min((game.map.cols - 3) * TILE_SIZE, this.x + moveX * dt));
+    this.y = Math.max(45, Math.min((game.groundY - 2) * TILE_SIZE, this.y + moveY * dt));
 
-      if (Math.random() < 0.28) {
-        game.triggerExplosion(this.x - 90 - Math.random() * 140, this.targetY + 55, 50, 10, false);
+    for (const p of game.players) {
+      if (!p.dead) {
+        p.x = this.x;
+        p.y = this.y;
       }
-      if (this.x >= this.exitX || this.x >= (game.map.cols - 3) * TILE_SIZE) {
-        game.completeLevel();
-      }
+    }
+
+    if (inp.fire && this.gunTimer <= 0) {
+      this.gunTimer = 0.09;
+      game.sound.sfxShoot('minigun');
+      game.projectiles.push(new Projectile({
+        x: this.x + 28,
+        y: this.y + 4,
+        vx: 520,
+        vy: 140 + (Math.random() - 0.5) * 50,
+        owner: 'player',
+        damage: 35,
+        explosive: true,
+        expRadius: 42,
+        color: '#FACC15',
+        radius: 4,
+        life: 1.2
+      }));
+    }
+
+    this.bombTimer -= dt;
+    if (this.bombTimer <= 0) {
+      this.bombTimer = 0.18;
+      game.triggerExplosion(this.x - 90 - Math.random() * 140, this.targetY + 55, 50, 10, false);
+    }
+    if (this.flightTimer <= 0) {
+      game.completeLevel();
     }
   }
 
@@ -3771,9 +3924,16 @@ class LevelBuilder {
         enemies.push(new Enemy((bx + 4) * TILE_SIZE, (groundY - bh) * TILE_SIZE, 'grenadier'));
       } else {
         enemies.push(new Enemy((bx + 2) * TILE_SIZE, groundY * TILE_SIZE, 'shield'));
-        enemies.push(new Enemy((bx + 5) * TILE_SIZE, groundY * TILE_SIZE, 'pyro'));
+        enemies.push(new Enemy((bx + 5) * TILE_SIZE, groundY * TILE_SIZE, b % 2 === 0 ? 'praetorian' : 'pyro'));
         enemies.push(new Enemy((bx + 4) * TILE_SIZE, (groundY - bh) * TILE_SIZE, 'sniper'));
         enemies.push(new Enemy((bx + 6) * TILE_SIZE, (groundY - bh - 3) * TILE_SIZE, 'drone'));
+      }
+
+      // Scaffolds: every hero jumps at least 3 tiles, the roofs are 5 or 8 tiles high.
+      const steps = bh > 5 ? [[bx - 4, 3], [bx - 2, 6]] : [[bx - 2, 3]];
+      for (const [col, height] of steps) {
+        map.set(col, groundY - height, 5);
+        map.set(col + 1, groundY - height, 5);
       }
 
       props.push(new HazardProp((bx + 2) * TILE_SIZE, groundY * TILE_SIZE, b % 2 === 0 ? 'barrel' : 'canister'));
@@ -3826,11 +3986,11 @@ class LevelBuilder {
         for (let r = 0; r < rows; r++) map.set(c, r, 6);
       }
     }
-    for (let c = 8; c <= 16; c++) map.set(c, groundY - 4, 5);
-    for (let c = 28; c <= 36; c++) map.set(c, groundY - 4, 5);
-    for (let c = 18; c <= 26; c++) map.set(c, groundY - 7, 3);
+    for (let c = 8; c <= 16; c++) map.set(c, groundY - 3, 5);
+    for (let c = 28; c <= 36; c++) map.set(c, groundY - 3, 5);
+    for (let c = 18; c <= 26; c++) map.set(c, groundY - 6, 3);
 
-    const cages = [new Cage(22 * TILE_SIZE, (groundY - 7) * TILE_SIZE)];
+    const cages = [new Cage(22 * TILE_SIZE, (groundY - 6) * TILE_SIZE)];
     const props = [
       new HazardProp(13 * TILE_SIZE, groundY * TILE_SIZE, 'barrel'),
       new HazardProp(31 * TILE_SIZE, groundY * TILE_SIZE, 'barrel'),
@@ -3842,7 +4002,7 @@ class LevelBuilder {
       style: 'kassandrum',
       hp: 760
     });
-    boss.activated = true;
+    boss.awakeFromStart = true;
 
     const heli = new ExtractionHeli(34 * TILE_SIZE, groundY * TILE_SIZE);
 
@@ -3871,13 +4031,13 @@ class LevelBuilder {
         for (let r = 0; r < rows; r++) map.set(c, r, 6);
       }
     }
-    for (let c = 8; c <= 15; c++) map.set(c, groundY - 4, 5);
-    for (let c = 28; c <= 35; c++) map.set(c, groundY - 4, 5);
-    for (let c = 18; c <= 25; c++) map.set(c, groundY - 7, 3);
+    for (let c = 8; c <= 15; c++) map.set(c, groundY - 3, 5);
+    for (let c = 28; c <= 35; c++) map.set(c, groundY - 3, 5);
+    for (let c = 18; c <= 25; c++) map.set(c, groundY - 6, 3);
 
     const cages = [
-      new Cage(11 * TILE_SIZE, (groundY - 4) * TILE_SIZE),
-      new Cage(32 * TILE_SIZE, (groundY - 4) * TILE_SIZE)
+      new Cage(11 * TILE_SIZE, (groundY - 3) * TILE_SIZE),
+      new Cage(32 * TILE_SIZE, (groundY - 3) * TILE_SIZE)
     ];
 
     const props = [
@@ -3902,6 +4062,8 @@ class LevelBuilder {
 /* ============================================================================
  * 11. MAIN GAME CONTROLLER
  * ============================================================================ */
+const SETTINGS_KEY = 'frater_fortis_reglages';
+
 class Game {
   constructor() {
     this.canvas = document.getElementById('gameCanvas');
@@ -3936,6 +4098,11 @@ class Game {
     this.isArena = false;
     this.arenaWave = 1;
     this.arenaTimer = 0;
+    this.timers = [];          // delayed actions in game time: frozen by pause, dropped with the level
+    this.banner = null;
+    this.hudTop = 10;
+    this.difficulty = 'normal';
+    this.rules = DIFFICULTY_RULES.normal;
 
     this.spawnPoint = { x: 80, y: 300 };
     this.kills = 0;
@@ -3945,8 +4112,15 @@ class Game {
     this.resize();
     window.addEventListener('resize', () => this.resize());
     this.bindUI();
+    this.loadSettings();
+    this.initCommonMenu();
     this.renderCampaignMapPreview();
     this.populateCodex('heroes');
+    window.addEventListener('touchstart', () => {
+      if (this.input.usedTouch) return;
+      this.input.usedTouch = true;
+      this.updateMobileHUDVisibility();
+    }, { passive: true });
 
     // Démarre Casse-Noisette en intro dès le premier geste utilisateur
     const unlockIntroAudio = () => {
@@ -3981,6 +4155,157 @@ class Game {
     } else {
       mobileDiv.classList.add('hidden');
     }
+    document.getElementById('btn-hq').classList.toggle('hidden', this.state !== 'playing' && this.state !== 'paused');
+    // The canvas HUD moves below the quick bar when both would share the top line.
+    const bar = document.getElementById('quick-bar').getBoundingClientRect();
+    this.hudTop = bar.left < 280 ? Math.round(bar.bottom + 6) : 10;
+  }
+
+  initCommonMenu() {
+    window.Salle.init({
+      id: 'frater-fortis-legio-invicta',
+      music: true,
+      sfx: true,
+      onVolume: (volumes) => this.sound.setVolumes(volumes),
+      difficulty: true,
+      onDifficulty: (level) => this.setDifficulty(level),
+      controls: [
+        ['Bouger', 'J1 : Q D / J2 : flèches', 'Stick, croix'],
+        ['Sauter', 'Z / ↑', 'A, croix haut'],
+        ['Se baisser', 'S / ↓', 'Stick ou croix bas'],
+        ['Tirer', 'F / K', 'X, RB, RT'],
+        ['Mêlée', 'G / L', 'B, LB'],
+        ['Spécial', 'H / M', 'Y, LT'],
+        ['Quartier général', 'Tab', 'Select'],
+        ['Couper le son', 'M (hors coop en mission)', 'Menu Pause'],
+        ['Pause', 'Échap', 'Start'],
+        ['Difficulté', 'Vies et ennemis', 'Dès la mission suivante']
+      ],
+      onPause: () => this.input.clear(),
+      onResume: () => this.input.clear(),
+      onTitle: () => this.goTitle(),
+      canTitle: () => document.getElementById('screen-title').classList.contains('hidden'),
+      leaveWarning: 'Le jeu ne sauvegarde aucune progression : une mission en cours sera perdue (tous les niveaux restent ouverts). Vos réglages sont conservés.',
+      canOpenByKey: () => !this.openWindow(),
+      canOpenByPad: () => !this.openWindow(),
+      button: false
+    });
+  }
+
+  setDifficulty(level) {
+    const changed = level !== this.difficulty;
+    this.difficulty = level;
+    if (changed && (this.state === 'playing' || this.state === 'paused')) {
+      this.showBanner('Difficulté appliquée à la prochaine mission', 2.5);
+    }
+  }
+
+  // The game window (map, codex, settings, headquarters) currently shown, if any.
+  openWindow() {
+    return ['screen-campaign', 'screen-codex', 'screen-settings', 'screen-pause']
+      .find(id => !document.getElementById(id).classList.contains('hidden')) || null;
+  }
+
+  goTitle() {
+    this.leaveMission();
+    this.showScreen('screen-title');
+  }
+
+  leaveMission() {
+    this.state = 'menu';
+    this.timers = [];
+    this.banner = null;
+    this.input.clear();
+    this.sound.setTrack('nutcracker');
+  }
+
+  toggleHeadquarters() {
+    if (this.state === 'playing') this.pauseGame();
+    else if (this.state === 'paused' && this.openWindow() === 'screen-pause') this.resumeGame();
+  }
+
+  schedule(delay, action) {
+    this.timers.push({ left: delay, action });
+  }
+
+  runTimers(dt) {
+    const waiting = this.timers;
+    this.timers = [];
+    for (const timer of waiting) {
+      timer.left -= dt;
+      if (timer.left <= 0) timer.action();
+      else this.timers.push(timer);
+    }
+  }
+
+  showBanner(text, duration) {
+    this.banner = { text, left: duration };
+  }
+
+  loadSettings() {
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') || {}; } catch (e) { /* defaults */ }
+    const apply = (id, value, event = 'change') => {
+      const el = document.getElementById(id);
+      if (value === undefined) return;
+      el.value = value;
+      if (el.tagName === 'SELECT' && el.selectedIndex < 0) { el.selectedIndex = 0; return; }
+      el.dispatchEvent(new Event(event));
+    };
+    this.restoring = true;
+    apply('set-view-mode', saved.viewMode);
+    apply('set-key-preset', saved.keyPreset);
+    apply('set-music-track', saved.musicTrack);
+    this.sound.musicEnabled = saved.music !== 'off';
+    document.getElementById('set-music').value = this.sound.musicEnabled ? 'on' : 'off';
+    apply('set-shake', saved.shake, 'input');
+    apply('set-hitstop', saved.hitStop);
+    this.sound.muted = saved.muted === true;
+    this.renderMuteButton();
+    this.restoring = false;
+  }
+
+  saveSettings() {
+    if (this.restoring) return;
+    const value = id => document.getElementById(id).value;
+    try {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+        viewMode: this.input.viewMode,
+        keyPreset: value('set-key-preset'),
+        musicTrack: value('set-music-track'),
+        music: value('set-music'),
+        shake: value('set-shake'),
+        hitStop: value('set-hitstop'),
+        muted: this.sound.muted
+      }));
+    } catch (e) { /* private mode */ }
+  }
+
+  setViewMode(mode) {
+    const labels = { auto: ['🖥️', 'Vue: Auto'], pc: ['⌨️', 'Vue: PC'], mobile: ['📱', 'Vue: Mobile'] };
+    if (!labels[mode]) return;
+    this.input.viewMode = mode;
+    document.getElementById('set-view-mode').value = mode;
+    this.setChip('btn-view-toggle', ...labels[mode]);
+    this.updateMobileHUDVisibility();
+    this.saveSettings();
+  }
+
+  setChip(id, icon, label) {
+    document.getElementById(id).innerHTML = `${icon}<span class="lbl"> ${label}</span>`;
+  }
+
+  renderMuteButton() {
+    const muted = this.sound.muted;
+    this.setChip('btn-mute-toggle', muted ? '🔇' : '🔊', muted ? 'Son: OFF' : 'Son: ON');
+    document.getElementById('intro-music-badge').textContent =
+      `🎵 Intro MIDI : Casse-Noisette (Tchaïkovski) - ${muted ? 'Son coupé' : 'Son Actif'}`;
+  }
+
+  toggleMute() {
+    this.sound.toggleMute();
+    this.renderMuteButton();
+    this.saveSettings();
   }
 
   bindUI() {
@@ -4006,7 +4331,15 @@ class Game {
       this.showScreen('screen-codex');
       this.populateCodex('heroes');
     };
-    document.getElementById('btn-codex-back').onclick = () => this.showScreen('screen-title');
+    document.getElementById('btn-codex-back').onclick = () => {
+      this.showScreen(this.state === 'paused' ? 'screen-pause' : 'screen-title');
+    };
+    document.getElementById('btn-pause-codex').onclick = () => {
+      this.showScreen('screen-codex');
+      document.querySelector('.codex-tab[data-tab="heroes"]').click();
+    };
+    document.getElementById('btn-portal').onclick = () => window.Salle.goPortal();
+    document.getElementById('btn-set-volumes').onclick = () => window.Salle.open();
 
     document.getElementById('btn-open-settings').onclick = () => {
       this.sound.init();
@@ -4031,31 +4364,30 @@ class Game {
 
     document.getElementById('btn-view-toggle').onclick = () => {
       const order = ['auto', 'pc', 'mobile'];
-      const next = order[(order.indexOf(this.input.viewMode) + 1) % order.length];
-      this.input.viewMode = next;
-      document.getElementById('set-view-mode').value = next;
-      const labels = { auto: '🖥️ Vue: Auto', pc: '⌨️ Vue: PC', mobile: '📱 Vue: Mobile' };
-      document.getElementById('btn-view-toggle').textContent = labels[next];
-      this.updateMobileHUDVisibility();
+      this.setViewMode(order[(order.indexOf(this.input.viewMode) + 1) % order.length]);
     };
 
-    document.getElementById('btn-mute-toggle').onclick = () => {
-      const muted = this.sound.toggleMute();
-      document.getElementById('btn-mute-toggle').textContent = muted ? '🔇 Son: OFF' : '🔊 Son: ON';
+    document.getElementById('btn-mute-toggle').onclick = (e) => {
+      this.toggleMute();
+      e.currentTarget.blur();
     };
 
-    document.getElementById('btn-pause-quick').onclick = () => {
-      if (this.state === 'playing') this.pauseGame();
-      else if (this.state === 'paused') this.resumeGame();
+    document.getElementById('btn-pause-quick').onclick = () => window.Salle.open();
+    document.getElementById('btn-hq').onclick = (e) => {
+      this.toggleHeadquarters();
+      e.currentTarget.blur();
     };
 
     document.getElementById('btn-resume').onclick = () => this.resumeGame();
     document.getElementById('btn-pause-settings').onclick = () => this.showScreen('screen-settings');
-    document.getElementById('btn-restart-level').onclick = () => this.startMission(this.selectedLevel);
-    document.getElementById('btn-quit-campaign').onclick = () => {
-      this.state = 'menu';
-      this.sound.setTrack('nutcracker');
-      document.getElementById('btn-pause-quick').classList.add('hidden');
+    document.getElementById('btn-restart-level').onclick = async () => {
+      const yes = await window.Salle.confirm('Recommencer le niveau ?\nLa mission en cours sera abandonnée.', { ok: 'Recommencer' });
+      if (yes) this.startMission(this.selectedLevel);
+    };
+    document.getElementById('btn-quit-campaign').onclick = async () => {
+      const yes = await window.Salle.confirm('Revenir à la carte de campagne ?\nLa mission en cours sera abandonnée.', { ok: 'Abandonner' });
+      if (!yes) return;
+      this.leaveMission();
       this.openCampaignScreen();
     };
 
@@ -4066,8 +4398,7 @@ class Game {
     };
     document.getElementById('btn-retry-level').onclick = () => this.startMission(this.selectedLevel);
     document.getElementById('btn-result-map').onclick = () => {
-      this.state = 'menu';
-      this.sound.setTrack('nutcracker');
+      this.leaveMission();
       this.openCampaignScreen();
     };
 
@@ -4079,14 +4410,10 @@ class Game {
       };
     });
 
-    document.getElementById('set-view-mode').onchange = (e) => {
-      this.input.viewMode = e.target.value;
-      const labels = { auto: '🖥️ Vue: Auto', pc: '⌨️ Vue: PC', mobile: '📱 Vue: Mobile' };
-      document.getElementById('btn-view-toggle').textContent = labels[e.target.value];
-      this.updateMobileHUDVisibility();
-    };
+    document.getElementById('set-view-mode').onchange = (e) => this.setViewMode(e.target.value);
     document.getElementById('set-key-preset').onchange = (e) => {
       this.input.keyPreset = e.target.value;
+      this.saveSettings();
     };
     document.getElementById('set-music-track').onchange = (e) => {
       this.sound.manualTrack = e.target.value;
@@ -4098,29 +4425,43 @@ class Game {
       } else {
         this.sound.setTrack('nutcracker');
       }
-    };
-    document.getElementById('set-volume').oninput = (e) => {
-      this.sound.setVolume(Number(e.target.value) / 100);
+      this.saveSettings();
     };
     document.getElementById('set-music').onchange = (e) => {
       this.sound.musicEnabled = e.target.value === 'on';
       if (this.sound.musicEnabled) this.sound.startMusic();
       else this.sound.stopMusic();
+      this.saveSettings();
     };
     document.getElementById('set-shake').oninput = (e) => {
       this.shakeIntensity = Number(e.target.value) / 100;
+      this.saveSettings();
     };
     document.getElementById('set-hitstop').onchange = (e) => {
       this.hitStopEnabled = e.target.value === 'on';
+      this.saveSettings();
     };
 
+    const BACK = {
+      'screen-campaign': 'btn-campaign-back',
+      'screen-codex': 'btn-codex-back',
+      'screen-settings': 'btn-settings-back',
+      'screen-pause': 'btn-resume'
+    };
     window.addEventListener('keydown', (e) => {
+      if (e.code === 'Tab' && (this.state === 'playing' || this.state === 'paused')) {
+        e.preventDefault();
+        if (!e.repeat) this.toggleHeadquarters();
+        return;
+      }
+      if (e.repeat) return;
       if (e.code === 'Escape') {
-        if (this.state === 'playing') this.pauseGame();
-        else if (this.state === 'paused') this.resumeGame();
-      } else if (e.code === 'KeyM' && !this.twoPlayer) {
-        const muted = this.sound.toggleMute();
-        document.getElementById('btn-mute-toggle').textContent = muted ? '🔇 Son: OFF' : '🔊 Son: ON';
+        // With no window open, Escape never gets here: the common menu takes it.
+        const open = this.openWindow();
+        if (open) document.getElementById(BACK[open]).click();
+      } else if (e.key && e.key.toLowerCase() === 'm' && !(this.twoPlayer && this.state === 'playing')) {
+        // e.key follows the layout: on AZERTY the physical KeyM position types a comma.
+        this.toggleMute();
       }
     });
   }
@@ -4136,7 +4477,7 @@ class Game {
 
   openCampaignScreen() {
     document.getElementById('campaign-header-title').textContent =
-      this.twoPlayer ? '🗺️ CARTE DE CAMPAGNE - COOP 2 JUSORES (TOUS NIVEAUX)' : '🗺️ CARTE DE CAMPAGNE - SOLO 1 JUSOR (TOUS NIVEAUX)';
+      this.twoPlayer ? '🗺️ CARTE DE CAMPAGNE - COOP 2 LUSORES (TOUS NIVEAUX)' : '🗺️ CARTE DE CAMPAGNE - SOLO 1 LUSOR (TOUS NIVEAUX)';
     document.getElementById('p2-hero-picker-box').style.display = this.twoPlayer ? 'block' : 'none';
 
     const container = document.getElementById('level-cards-container');
@@ -4317,34 +4658,63 @@ class Game {
     this.kills = 0;
     this.rescuedCount = 0;
     this.missionTime = 0;
+    this.timers = [];
+    this.banner = null;
+    this.hitStopTimer = 0;
+    this.shakeAmount = 0;
+    this.input.clear();
+    this.rules = DIFFICULTY_RULES[this.difficulty] || DIFFICULTY_RULES.normal;
+    this.enemies = this.scaleEnemies(this.enemies, this.rules.enemies);
 
-    this.spawnPoint = { x: 4 * TILE_SIZE, y: (this.groundY - 1) * TILE_SIZE };
+    // The arena starts in the middle: waves enter from both sides.
+    const startCol = this.isArena ? 22 : 4;
+    this.spawnPoint = { x: startCol * TILE_SIZE, y: (this.groundY - 1) * TILE_SIZE };
     this.players = [new Player(0, this.p1Hero, this.spawnPoint.x, this.spawnPoint.y)];
     if (this.twoPlayer) {
       this.players.push(new Player(1, this.p2Hero, this.spawnPoint.x + 22, this.spawnPoint.y));
     }
+    for (const p of this.players) p.lives = this.rules.lives;
 
     this.camera.x = 0;
     this.camera.y = 0;
 
-    this.showScreen(null);
     this.state = 'playing';
-    document.getElementById('btn-pause-quick').classList.remove('hidden');
-    this.updateMobileHUDVisibility();
+    this.showScreen(null);
 
     const lvlCfg = CAMPAIGN_LEVELS[levelId] || CAMPAIGN_LEVELS[0];
     this.sound.setTrack(lvlCfg.music);
     if (this.sound.musicEnabled) this.sound.startMusic();
   }
 
+  // One enemy out of five is removed or doubled.
+  scaleEnemies(enemies, ratio) {
+    if (ratio < 1) return enemies.filter((e, i) => i % 5 !== 2);
+    if (ratio > 1) {
+      return enemies.concat(enemies.filter((e, i) => i % 5 === 2).map(e => new Enemy(e.x + TILE_SIZE, e.y, e.type)));
+    }
+    return enemies;
+  }
+
+  // Headquarters screen (the common pause menu has its own freeze).
   pauseGame() {
     this.state = 'paused';
+    this.input.clear();
     this.showScreen('screen-pause');
   }
 
   resumeGame() {
     this.state = 'playing';
+    this.input.clear();
     this.showScreen(null);
+  }
+
+  blastPlayers(x, y, reach) {
+    for (const p of this.players) {
+      if (p.dead || p.inHeli) continue;
+      const dx = Math.max(0, Math.abs(x - p.x) - p.w / 2);
+      const dy = Math.max(0, p.y - p.h - y, y - p.y);
+      if (Math.hypot(dx, dy) <= reach) p.hurt(this);
+    }
   }
 
   addShake(amount) {
@@ -4369,7 +4739,8 @@ class Game {
   triggerExplosion(x, y, radius, damage, hurtEnemies = true) {
     this.sound.sfxExplosion(radius >= 60);
     this.addShake(radius >= 60 ? 11 : 6);
-    this.triggerHitStop(0.035);
+    // No hit-stop while piloting: the constant fire would make the flight stutter.
+    if (!(this.heli && this.heli.departing)) this.triggerHitStop(0.035);
 
     this.map.explode(x, y, radius, this);
 
@@ -4419,7 +4790,6 @@ class Game {
     if (this.state === 'victory') return;
     this.state = 'victory';
     this.sound.sfxVictory();
-    document.getElementById('btn-pause-quick').classList.add('hidden');
     document.getElementById('result-title').textContent = '🏆 VICTORIA !';
     document.getElementById('result-subtitle').textContent = `${CAMPAIGN_LEVELS[this.selectedLevel].title} LIBÉRÉ !`;
     document.getElementById('result-stats').innerHTML = `
@@ -4434,7 +4804,6 @@ class Game {
   triggerGameOver() {
     if (this.state === 'gameover') return;
     this.state = 'gameover';
-    document.getElementById('btn-pause-quick').classList.add('hidden');
     document.getElementById('result-title').textContent = '💀 CLADES ROMANA';
     document.getElementById('result-subtitle').textContent = 'LA LÉGION EST TOMBÉE AU COMBAT';
     document.getElementById('result-stats').innerHTML = `
@@ -4454,10 +4823,10 @@ class Game {
           this.completeLevel();
           return;
         }
-        const count = 4 + this.arenaWave * 2;
+        const count = Math.round((4 + this.arenaWave * 2) * this.rules.enemies);
         const pool = ['grunt', 'crux_joachimus', 'grenadier', 'sniper', 'pyro', 'shield', 'drone', 'hillardum'];
         for (let i = 0; i < count; i++) {
-          const sideX = i % 2 === 0 ? 4 * TILE_SIZE : (this.map.cols - 5) * TILE_SIZE;
+          const sideX = this.arenaSpawnX(i);
           const t = pool[(this.arenaWave + i) % pool.length];
           this.enemies.push(new Enemy(sideX, (this.groundY - 2) * TILE_SIZE, t));
         }
@@ -4468,8 +4837,27 @@ class Game {
     }
   }
 
+  // Left and right entrances alternate, unless a player stands too close to one.
+  arenaSpawnX(i) {
+    const left = 4 * TILE_SIZE;
+    const right = (this.map.cols - 5) * TILE_SIZE;
+    const gap = x => Math.min(...this.players.filter(p => !p.dead).map(p => Math.abs(p.x - x)));
+    const wanted = i % 2 === 0 ? left : right;
+    const other = i % 2 === 0 ? right : left;
+    if (gap(wanted) >= 168) return wanted;
+    if (gap(other) >= 168) return other;
+    return [left, 12 * TILE_SIZE, 32 * TILE_SIZE, right].sort((a, b) => gap(b) - gap(a))[0];
+  }
+
   update(dt) {
     this.input.updateGamepadCount();
+
+    // Common menu open: nothing moves, no timer runs.
+    if (window.Salle.isOpen()) {
+      this.input.endFrame();
+      return;
+    }
+    this.input.latchPads();
 
     if (this.state !== 'playing') {
       this.input.endFrame();
@@ -4477,12 +4865,14 @@ class Game {
     }
 
     if (this.hitStopTimer > 0) {
+      // Keep the presses: they apply on the first frame after the freeze.
       this.hitStopTimer -= dt;
-      this.input.endFrame();
       return;
     }
 
     this.missionTime += dt;
+    if (this.banner && (this.banner.left -= dt) <= 0) this.banner = null;
+    this.runTimers(dt);
     this.shakeAmount = Math.max(0, this.shakeAmount - dt * 28);
 
     for (const p of this.players) p.update(dt, this);
@@ -4544,24 +4934,27 @@ class Game {
     if (this.state !== 'playing' && this.state !== 'paused') return;
 
     const lvl = CAMPAIGN_LEVELS[this.selectedLevel];
+    const top = this.hudTop;
+    const touch = this.input.shouldShowMobileHUD();
     ctx.fillStyle = 'rgba(9, 24, 59, 0.85)';
-    ctx.fillRect(12, 10, 260, 32);
+    ctx.fillRect(12, top, 260, 32);
     ctx.strokeStyle = '#F3AF21';
     ctx.lineWidth = 2;
-    ctx.strokeRect(12, 10, 260, 32);
+    ctx.strokeRect(12, top, 260, 32);
     ctx.fillStyle = '#F3AF21';
     ctx.font = 'bold 12px sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText(`NIV. ${lvl.code}: ${lvl.title}`, 22, 24);
+    ctx.fillText(`NIV. ${lvl.code}: ${lvl.title}`, 22, top + 14);
     ctx.fillStyle = '#ECE6D8';
     ctx.font = '11px sans-serif';
-    ctx.fillText(`Kills: ${this.kills}  •  Cages: ${this.rescuedCount}  •  ${this.missionTime.toFixed(0)}s`, 22, 37);
+    ctx.fillText(`Kills: ${this.kills}  •  Cages: ${this.rescuedCount}  •  ${this.missionTime.toFixed(0)}s`, 22, top + 27);
 
-    const cardW = 195;
+    const cardW = Math.min(195, Math.floor((w - 34) / 2));
     const cardH = 54;
     this.players.forEach((p, idx) => {
       const cx = 12 + idx * (cardW + 10);
-      const cy = h - cardH - 12;
+      // Touch controls own the bottom of the screen.
+      const cy = touch ? top + 40 : h - cardH - 12;
 
       ctx.fillStyle = 'rgba(9, 24, 59, 0.9)';
       ctx.fillRect(cx, cy, cardW, cardH);
@@ -4586,6 +4979,32 @@ class Game {
       ctx.fillStyle = '#FFD166';
       ctx.fillText(`Spécial: ${'⚡'.repeat(p.specialAmmo)}`, cx + 48, cy + 45);
     });
+
+    let lineY = top + (touch ? 118 : 66);
+    if (this.heli && this.heli.departing) {
+      const seconds = Math.max(0, Math.ceil(this.heli.flightTimer - HELI_LEAVE_TIME));
+      this.drawCentered(ctx, seconds ? `DÉPART DANS ${seconds} s` : 'EXTRACTION !', w, lineY, '#38BDF8');
+      lineY += 24;
+    }
+    if (this.banner) this.drawCentered(ctx, this.banner.text, w, lineY, '#FFD166');
+  }
+
+  // Screen-space message, wrapped to the viewport width.
+  drawCentered(ctx, text, w, y, color) {
+    ctx.font = 'bold 15px sans-serif';
+    ctx.textAlign = 'center';
+    const lines = [''];
+    for (const word of text.split(' ')) {
+      const candidate = lines[lines.length - 1] ? `${lines[lines.length - 1]} ${word}` : word;
+      if (ctx.measureText(candidate).width <= w - 28 || !lines[lines.length - 1]) lines[lines.length - 1] = candidate;
+      else lines.push(word);
+    }
+    lines.forEach((line, i) => {
+      ctx.fillStyle = '#000';
+      ctx.fillText(line, w / 2 + 1, y + i * 19 + 1);
+      ctx.fillStyle = color;
+      ctx.fillText(line, w / 2, y + i * 19);
+    });
   }
 
   render() {
@@ -4597,8 +5016,9 @@ class Game {
 
     if (this.map && (this.state === 'playing' || this.state === 'paused' || this.state === 'victory' || this.state === 'gameover')) {
       ctx.save();
-      const sx = (Math.random() - 0.5) * this.shakeAmount * 2;
-      const sy = (Math.random() - 0.5) * this.shakeAmount * 2;
+      const shake = this.state === 'paused' || window.Salle.isOpen() ? 0 : this.shakeAmount;
+      const sx = (Math.random() - 0.5) * shake * 2;
+      const sy = (Math.random() - 0.5) * shake * 2;
 
       ctx.scale(this.camera.zoom, this.camera.zoom);
       ctx.translate(-Math.round(this.camera.x + sx), -Math.round(this.camera.y + sy));
