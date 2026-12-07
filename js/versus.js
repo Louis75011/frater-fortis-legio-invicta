@@ -321,7 +321,7 @@
       ctx.ellipse(x, y, 15, 4.5, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.globalAlpha = 1;
-      PixelRenderer.drawHero(ctx, this.x, this.y, this.facing, this.heroId, this.walkPhase, this.muzzleFlash, this.meleeTimer, this.invuln, this.isCrouching, this.starPowerTimer > 0);
+      PixelRenderer.drawHero(ctx, this.x, this.y, this.facing, this.heroId, this.walkPhase, this.muzzleFlash, this.meleeTimer, window.Salle.isOpen() ? 0 : this.invuln, this.isCrouching, this.starPowerTimer > 0);
 
       const top = y - (this.isCrouching ? 28 : 42);
       ctx.fillStyle = '#050B1A';
@@ -833,6 +833,7 @@
       this.layout();
       this.camera(1);
       game.showBanner(this.rule.name + ' : ' + this.rule.target + (this.mode === 'flag' ? ' captures' : ' points') + ' pour gagner', 3);
+      game.showFirstGuide();
     }
 
     stop() {
@@ -1151,13 +1152,19 @@
       }
     }
 
-    drawArrow(ctx, w, h, x, y, color, label) {
+    // Where the edge arrow towards an off-screen point goes, or null when the point is in view.
+    arrowPoint(w, h, x, y) {
       const camera = this.game.camera;
       const sx = (x - camera.x) * camera.zoom;
       const sy = (y - camera.y) * camera.zoom;
-      if (sx >= 0 && sx <= w && sy >= 0 && sy <= h) return;
-      const ax = Math.max(34, Math.min(w - 34, sx));
-      const ay = Math.max(this.top + 90, Math.min(h - 200, sy));
+      if (sx >= 0 && sx <= w && sy >= 0 && sy <= h) return null;
+      return { sx, sy, ax: Math.max(34, Math.min(w - 34, sx)), ay: Math.max(this.top + 90, Math.min(h - 200, sy)) };
+    }
+
+    drawArrow(ctx, w, h, x, y, color, label) {
+      const point = this.arrowPoint(w, h, x, y);
+      if (!point) return;
+      const { sx, sy, ax, ay } = point;
       const angle = Math.atan2(sy - ay, sx - ax);
       ctx.save();
       ctx.translate(ax, ay);

@@ -19,9 +19,18 @@
  *   canOpenByPad: () => true,              false lets Start reach the game
  *   button: { top: '8px', left: '8px' },   floating button position, or false
  *   saveKeys: ['localStorage-key'],        what the save code carries ('prefix*' allowed).
- *                                          Settings and records are always included.
+ *                                          Settings, records and seen guides are always included.
  *   records: () => [['Label', 'value']]    shows "Records" in the menu
+ *   guide: () => [{ title, text, at }]     3 or 4 bubbles for the current screen; shows "Comment jouer".
+ *                                          at: CSS selector, element, {x,y,w,h} in viewport pixels, or a
+ *                                          function returning one of these. Hidden or missing: centred.
  * });
+ *
+ * Guide (the game is paused through onPause / onResume while the bubbles are up):
+ *   Salle.guide(steps?) -> Promise          show them now (default: options.guide())
+ *   Salle.firstGuide(key = 'main', steps?) -> Promise<boolean>
+ *                                           show them once per device and key, at the first real game
+ *   Salle.resetGuides()                     forget what was seen: the next game shows them again
  *
  * Salle.open(), Salle.close(), Salle.isOpen(), Salle.confirm(text, opts) -> Promise<boolean>,
  * Salle.goPortal(), Salle.volume(), Salle.difficulty()
@@ -69,9 +78,12 @@
   let pending = null;         // resolver of the current confirm dialog
   let confirm_return = null;
   let paused = false;
+  let guide_state = null;     // bubbles being shown
+  let guide_root = null;
 
   const storage_key = () => 'salle_reglages_' + options.id;
   const records_key = () => 'salle_records_' + options.id;
+  const guide_key = () => 'salle_guide_' + options.id;
 
   function read_records() {
     try { return JSON.parse(localStorage.getItem(records_key()) || '{}') || {}; } catch (e) { return {}; }
@@ -98,7 +110,7 @@
 
   // ----- Save code: SJ1.<game>.<base64 gzip JSON> (SJ0 when gzip is missing) -----
   function save_keys() {
-    const declared = [storage_key(), records_key(), ...(options.saveKeys || [])];
+    const declared = [storage_key(), records_key(), guide_key(), ...(options.saveKeys || [])];
     const wanted = (key) => declared.some((d) => (d.endsWith('*') ? key.startsWith(d.slice(0, -1)) : key === d));
     return { wanted, present: Object.keys(localStorage).filter(wanted) };
   }
@@ -182,6 +194,14 @@
       '.sj-table td,.sj-table th{border-bottom:1px solid #35375a;padding:5px 4px;text-align:left;vertical-align:top}',
       '.sj-code{display:block;width:100%;box-sizing:border-box;height:96px;margin:0 0 8px;padding:8px;border:1px solid #4a4c72;border-radius:9px;background:#0e0f20;color:#f4f0e2;font:12px monospace;resize:vertical;word-break:break-all}',
       '.sj-note{min-height:1.4em;margin:4px 0;color:#f6c453;font-size:13px;text-align:center}',
+      '.sj-guide{position:fixed;inset:0;z-index:2147483000;font-family:system-ui,sans-serif}',
+      '.sj-spot{position:fixed;border:3px solid #f6c453;border-radius:12px;box-shadow:0 0 0 200vmax rgba(6,6,14,.66);pointer-events:none}',
+      '.sj-bubble{position:fixed;box-sizing:border-box;width:min(360px,calc(100vw - 20px));max-height:calc(100vh - 20px);overflow:auto;background:#15162b;color:#f4f0e2;border:2px solid #f6c453;border-radius:14px;padding:12px 14px;box-shadow:0 14px 40px rgba(0,0,0,.6)}',
+      '.sj-bubble h3{margin:0 0 6px;font-size:17px;color:#f6c453}',
+      '.sj-bubble p{margin:0 0 10px;font-size:15px;line-height:1.4;white-space:pre-line}',
+      '.sj-bubble .sj-row{display:flex;gap:8px;align-items:center}',
+      '.sj-bubble .sj-count{margin-right:auto;font-size:13px;color:#a9a7c4}',
+      '.sj-bubble .sj-item{width:auto;margin:0;padding:8px 14px}',
       '.sj-fab{position:fixed;z-index:2147482000;width:38px;height:38px;border-radius:9px;border:1px solid #d9a441;background:rgba(21,22,43,.85);color:#f6c453;font-size:17px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}'
     ].join('');
     document.head.appendChild(style);
@@ -191,11 +211,15 @@
     panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-modal', 'true');
     root.appendChild(panel);
-    // Clicks and touches inside the menu must not reach the game underneath.
-    ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchend'].forEach((type) => {
-      root.addEventListener(type, (event) => event.stopPropagation());
-    });
     document.body.appendChild(root);
+    guide_root = element('div', 'sj-guide');
+    guide_root.hidden = true;
+    guide_root.style.display = 'none';
+    document.body.appendChild(guide_root);
+    // Clicks and touches inside the menu or the guide must not reach the game underneath.
+    ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchend'].forEach((type) => {
+      [root, guide_root].forEach((layer) => layer.addEventListener(type, (event) => event.stopPropagation()));
+    });
   }
 
   function highlight() {
@@ -312,6 +336,7 @@
     if (view === 'menu') {
       panel.appendChild(element('h2', '', 'Pause'));
       add_item('Reprendre', { press: close });
+      if (options.guide) add_item('Comment jouer', { press: () => run_guide() });
       if (options.music) volume_item('Musique', 'music');
       if (options.sfx) volume_item('Bruitages', 'sfx');
       if (options.difficulty) {
@@ -395,6 +420,7 @@
 
   function close() {
     if (!view) return;
+    if (view === 'guide') { end_guide(); return; }
     if (view === 'confirm') { answer(false); return; }
     hide();
     if (paused) {
@@ -407,6 +433,7 @@
   function ask(text, opts) {
     const labels = { ok: 'Oui', cancel: 'Annuler', ...(opts || {}) };
     if (pending) answer(false);
+    if (view === 'guide') end_guide();
     confirm_return = view === 'confirm' ? confirm_return : view;
     show();
     view = 'confirm';
@@ -427,6 +454,138 @@
     else hide();
     confirm_return = null;
     if (resolve) resolve(value);
+  }
+
+  // ----- Guide: a few bubbles over the real screen -----
+  function target_box(at) {
+    let value = typeof at === 'function' ? at() : at;
+    if (typeof value === 'string') value = Array.from(document.querySelectorAll(value)).find((el) => el.getClientRects().length) || null;
+    if (!value) return null;
+    if (value.getBoundingClientRect) {
+      if (!value.getClientRects().length || getComputedStyle(value).visibility === 'hidden') return null;
+      let box = value.getBoundingClientRect();
+      if (box.bottom < 20 || box.top > innerHeight - 20) {
+        value.scrollIntoView({ block: 'center' });
+        box = value.getBoundingClientRect();
+      }
+      value = { x: box.left, y: box.top, w: box.width, h: box.height };
+    }
+    const left = Math.max(4, value.x - 6);
+    const top = Math.max(4, value.y - 6);
+    const right = Math.min(innerWidth - 4, value.x + value.w + 6);
+    const bottom = Math.min(innerHeight - 4, value.y + value.h + 6);
+    return right - left > 8 && bottom - top > 8 ? { left, top, right, bottom } : null;
+  }
+
+  function place_guide() {
+    if (!guide_state) return;
+    const { spot, bubble, steps, at } = guide_state;
+    const box = target_box(steps[at].at);
+    const width = bubble.offsetWidth;
+    const height = bubble.offsetHeight;
+    const gap = 12;
+    const clamp = (value, max) => Math.max(10, Math.min(value, max - 10));
+    let x = (innerWidth - width) / 2;
+    let y = (innerHeight - height) / 2;
+    if (box) {
+      Object.assign(spot.style, { left: box.left + 'px', top: box.top + 'px', width: (box.right - box.left - 6) + 'px', height: (box.bottom - box.top - 6) + 'px', borderColor: '#f6c453' });
+      const middle = (box.left + box.right) / 2 - width / 2;
+      if (innerHeight - box.bottom >= height + gap + 10) { x = middle; y = box.bottom + gap; }
+      else if (box.top >= height + gap + 10) { x = middle; y = box.top - gap - height; }
+      else if (innerWidth - box.right >= width + gap + 10) { x = box.right + gap; y = (box.top + box.bottom - height) / 2; }
+      else if (box.left >= width + gap + 10) { x = box.left - gap - width; y = (box.top + box.bottom - height) / 2; }
+      else { x = middle; y = (box.top + box.bottom) / 2 > innerHeight / 2 ? 10 : innerHeight - height - 10; }
+    } else {
+      Object.assign(spot.style, { left: '50%', top: '50%', width: '0px', height: '0px', borderColor: 'transparent' });
+    }
+    bubble.style.left = clamp(x, innerWidth - width) + 'px';
+    bubble.style.top = clamp(y, innerHeight - height) + 'px';
+  }
+  window.addEventListener('resize', place_guide);
+  window.addEventListener('scroll', place_guide, true);
+
+  function draw_guide() {
+    const { steps, at } = guide_state;
+    const step = steps[at];
+    const spot = element('div', 'sj-spot');
+    const bubble = element('div', 'sj-bubble');
+    bubble.setAttribute('role', 'dialog');
+    bubble.setAttribute('aria-modal', 'true');
+    if (step.title) bubble.appendChild(element('h3', '', step.title));
+    bubble.appendChild(element('p', '', step.text));
+    const row = element('div', 'sj-row');
+    row.appendChild(element('span', 'sj-count', (at + 1) + ' / ' + steps.length));
+    bubble.appendChild(row);
+    guide_root.textContent = '';
+    guide_root.append(spot, bubble);
+    Object.assign(guide_state, { spot, bubble });
+    items = [];
+    const button = (label, action) => {
+      const el = element('button', 'sj-item', label);
+      el.type = 'button';
+      const position = items.length;
+      // A touch that started the game must not also press a button of the first bubble.
+      el.addEventListener('click', () => { if (performance.now() - guide_state.since > 300) { index = position; action(); } });
+      row.appendChild(el);
+      items.push({ el, press: action, shift: null, refresh: () => {} });
+    };
+    const last = at === steps.length - 1;
+    if (!last) button('Passer', end_guide);
+    button(last ? 'C\u2019est parti !' : 'Suivant', last ? end_guide : () => { guide_state.at += 1; draw_guide(); });
+    index = items.length - 1;
+    highlight();
+    place_guide();
+  }
+
+  function run_guide(steps) {
+    const list = (steps || (options.guide ? options.guide() : [])).filter((s) => s && s.text);
+    if (!list.length || guide_state || view === 'confirm') return Promise.resolve(false);
+    build();
+    if (view) { view = null; root.hidden = true; }
+    if (!paused) {
+      paused = true;
+      if (options.onPause) options.onPause();
+    }
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    view = 'guide';
+    guide_root.hidden = false;
+    guide_root.style.display = '';
+    held = read_pad().any;
+    return new Promise((resolve) => {
+      guide_state = { steps: list, at: 0, since: performance.now(), resolve };
+      draw_guide();
+      // The game may still be laying out its screen.
+      requestAnimationFrame(() => requestAnimationFrame(place_guide));
+    });
+  }
+
+  function end_guide() {
+    if (!guide_state) return;
+    const resolve = guide_state.resolve;
+    guide_state = null;
+    guide_root.hidden = true;
+    guide_root.style.display = 'none';
+    guide_root.textContent = '';
+    view = null;
+    settling = read_pad().any;
+    if (paused) {
+      paused = false;
+      if (options.onResume) options.onResume();
+    }
+    resolve(true);
+  }
+
+  function first_guide(key = 'main', steps) {
+    let seen = {};
+    try { seen = JSON.parse(localStorage.getItem(guide_key()) || '{}') || {}; } catch (e) { /* start over */ }
+    if (seen[key] || view) return Promise.resolve(false);
+    return run_guide(steps).then((shown) => {
+      if (shown) {
+        seen[key] = 1;
+        try { localStorage.setItem(guide_key(), JSON.stringify(seen)); } catch (e) { /* private mode */ }
+      }
+      return shown;
+    });
   }
 
   function go_portal() {
@@ -452,7 +611,7 @@
     const item = items[index];
     if (!item) return;
     if (item.shift) { item.shift(step, false); item.refresh(); }
-    else if (view === 'confirm') move(step);
+    else if (view === 'confirm' || view === 'guide') move(step);
   }
   function press() {
     const item = items[index];
@@ -460,6 +619,7 @@
   }
   function back() {
     if (view === 'confirm') answer(false);
+    else if (view === 'guide') end_guide();
     else if (view === 'paste') render('save');
     else if (view === 'controls' || view === 'records' || view === 'save') render('menu');
     else close();
@@ -512,6 +672,7 @@
   }
 
   let previous = null;
+  let held = false;           // ignore the pad until the button that started the game is released
   function poll() {
     requestAnimationFrame(poll);
     const now = read_pad();
@@ -523,6 +684,7 @@
       if (!settling && pressed('start') && (!options.canOpenByPad || options.canOpenByPad())) open();
       return;
     }
+    if (held) { held = now.any; return; }
     if (pressed('up')) move(-1);
     if (pressed('down')) move(1);
     if (pressed('left')) adjust(-1);
@@ -560,6 +722,9 @@
     isOpen: () => Boolean(view) || settling,
     confirm: ask,
     goPortal: go_portal,
+    guide: run_guide,
+    firstGuide: first_guide,
+    resetGuides: () => { try { localStorage.removeItem(guide_key()); } catch (e) { /* private mode */ } },
     volume: () => ({ music: settings.music, sfx: settings.sfx }),
     difficulty: () => settings.difficulty,
     stat,

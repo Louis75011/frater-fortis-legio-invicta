@@ -12,6 +12,12 @@ Run-and-gun 2D rétro inspiré de Broforce, dans une légion romaine d'arcade. D
 - Extraction finale en hélicoptère : quelques secondes de pilotage avant le décollage, par chacun des survivants.
 - Trois difficultés : Facile (4 vies, moins d'ennemis), Normal (3 vies), Difficile (2 vies, plus d'ennemis). Appliquées au lancement d'une mission.
 
+## Comment jouer
+
+- À la première partie de chaque genre (campagne solo, coop, arène de survie, défense de zone, capture du drapeau), quatre bulles montrent le but, les commandes de l’appareil utilisé (clavier, manette ou tactile) et la règle qui surprend. La partie est figée pendant la lecture ; « Passer » (ou Échap, B) les ferme.
+- Le bouton « Comment jouer » de l’écran titre présente le jeu en trois bulles et fait revenir l’aide à la prochaine partie.
+- « Comment jouer » dans le menu Pause rejoue les bulles de la partie en cours.
+
 ## Arènes versus
 
 Depuis l'écran titre, « Arènes versus » : deux modes locaux, sur le même écran, à 1 contre 1 ou 2 contre 2. Chaque place est tenue par le joueur 1, le joueur 2 ou l'IA, et chaque joueur choisit son héros.
@@ -56,7 +62,7 @@ Les réglages proposent les dispositions AZERTY, QWERTY et solo aux flèches. À
 
 ## Pause et quartier général
 
-- **Pause** (commun à la salle de jeux) : reprendre, volume de la musique et des bruitages, difficulté, plein écran, records, sauvegarde, commandes, retour au titre, salle de jeux.
+- **Pause** (commun à la salle de jeux) : reprendre, comment jouer, volume de la musique et des bruitages, difficulté, plein écran, records, sauvegarde, commandes, retour au titre, salle de jeux.
 - **Quartier général** (en mission) : Codex, réglages d'affichage, recommencer le niveau, carte de campagne.
 
 Les réglages et les records sont conservés d'une visite à l'autre. Il n'y a pas de progression à sauvegarder : tous les niveaux sont ouverts.
@@ -81,6 +87,7 @@ python3 -m http.server 8080
 index.html            le jeu complet (HTML, CSS, JavaScript)
 js/socle.js           menu Pause commun à la salle de jeux (ne pas modifier ici)
 js/records.js         records des missions et des arènes
+js/guide.js           bulles « Comment jouer » de chaque genre de partie
 js/versus.js          arènes versus : cartes, règles, IA
 js/extras.js          plein écran, version, hors ligne, menus à la manette
 sw.js, manifest.webmanifest, icons/

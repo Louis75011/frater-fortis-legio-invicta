@@ -11,12 +11,12 @@
 <meta property="og:title" content="Frater Fortis : Legio Invicta">
 <meta property="og:description" content="Run-and-gun 2D rétro à un ou deux joueurs : clavier, manette ou tactile.">
 <meta property="og:url" content="https://frater-fortis-legio-invicta.vercel.app/">
-<meta property="og:image" content="https://frater-fortis-legio-invicta.vercel.app/img/partage.jpg">
+<meta property="og:image" content="https://frater-fortis-legio-invicta.vercel.app/img/partage.jpg?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Aperçu de Frater Fortis : Legio Invicta">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://frater-fortis-legio-invicta.vercel.app/img/partage.jpg">
+<meta name="twitter:image" content="https://frater-fortis-legio-invicta.vercel.app/img/partage.jpg?v=2">
 <meta name="theme-color" content="#09183B">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -132,7 +132,7 @@
   #screen-title { justify-content: flex-start; padding-top: 56px; }
   #screen-title > .title-emblem { margin-top: auto; }
   #screen-title > .controls-hint-bar { margin-bottom: auto; flex-shrink: 0; }
-  #btn-portal, #btn-versus { grid-column: 1 / -1; }
+  #btn-versus { grid-column: 1 / -1; }
   .versus-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; }
   .versus-row > strong { min-width: 62px; color: var(--gold-bright); font-size: 13px; }
   .versus-rule, .versus-note { margin: 0 0 10px; font-size: 12px; color: #C9D6F0; line-height: 1.4; }
@@ -668,6 +668,10 @@
         ⚙️ RÉGLAGES &amp; VUES
         <span class="btn-sub">PC, Mobile Tactile, Manette, Musiques</span>
       </button>
+      <button id="btn-howto" class="roman-btn">
+        ❓ COMMENT JOUER
+        <span class="btn-sub">L’aide en bulles, à revoir quand vous voulez</span>
+      </button>
       <button id="btn-portal" class="roman-btn">
         🏛️ SALLE DE JEUX
         <span class="btn-sub">Retour au portail des jeux</span>
@@ -907,6 +911,7 @@
 
 <script src="js/socle.js"></script>
 <script src="js/records.js"></script>
+<script src="js/guide.js"></script>
 <script>
 /**
  * ============================================================================
@@ -1207,6 +1212,7 @@ class SoundEngine {
     const track = MUSIC_TRACKS[this.currentTrackKey] || MUSIC_TRACKS.nutcracker;
     this.bgmTimer = setInterval(() => {
       if (this.muted || !this.musicEnabled || !this.ctx || document.hidden) return;
+      if (this.isHeld && this.isHeld()) return;
       if (this.ctx.state === 'suspended') {
         this.ctx.resume().catch(() => {});
         return;
@@ -1522,12 +1528,17 @@ class InputManager {
     this.viewMode = 'auto';
     this.isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
     this.usedTouch = false;
+    this.lastDevice = null;    // 'keys' | 'touch' | 'pad'
     this.gamepadCount = 0;
     // Gamepad presses are latched like keyboard presses, so hit-stop cannot swallow them.
     this.padPrev = [null, null];
     this.padJust = [{}, {}];
 
+    window.addEventListener('pointerdown', (e) => {
+      this.lastDevice = e.pointerType === 'touch' ? 'touch' : 'keys';
+    }, true);
     window.addEventListener('keydown', (e) => {
+      this.lastDevice = 'keys';
       if (!this.keys[e.code]) this.justPressed[e.code] = true;
       this.keys[e.code] = true;
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
@@ -1611,6 +1622,12 @@ class InputManager {
       }
       this.padPrev[i] = gp;
     }
+  }
+
+  padActive() {
+    if (!navigator.getGamepads) return false;
+    return Array.from(navigator.getGamepads()).some(p => p && p.connected &&
+      (p.buttons.some(b => b.pressed) || Math.abs(p.axes[0] || 0) > 0.5));
   }
 
   readGamepad(padIndex) {
@@ -3378,7 +3395,7 @@ class Player {
 
   render(ctx) {
     if (this.dead || this.inHeli) return;
-    PixelRenderer.drawHero(ctx, this.x, this.y, this.facing, this.heroId, this.walkPhase, this.muzzleFlash, this.meleeTimer, this.invuln, this.isCrouching, this.starPowerTimer > 0);
+    PixelRenderer.drawHero(ctx, this.x, this.y, this.facing, this.heroId, this.walkPhase, this.muzzleFlash, this.meleeTimer, window.Salle.isOpen() ? 0 : this.invuln, this.isCrouching, this.starPowerTimer > 0);
 
     ctx.fillStyle = this.index === 0 ? '#F3AF21' : '#38BDF8';
     ctx.font = 'bold 9px sans-serif';
@@ -4187,6 +4204,7 @@ class Game {
     this.rescuedCount = 0;
     this.missionTime = 0;
 
+    this.sound.isHeld = () => (this.state === 'playing' || this.state === 'versus') && this.guideShown();
     this.resize();
     window.addEventListener('resize', () => this.resize());
     this.bindUI();
@@ -4224,6 +4242,26 @@ class Game {
     this.canvas.height = window.innerHeight;
     this.ctx.imageSmoothingEnabled = false;
     this.updateMobileHUDVisibility();
+    // A phone turned during the bubbles: reframe the frozen scene, then let them follow.
+    if (this.guideShown()) {
+      if (this.state === 'playing') this.snapCamera();
+      requestAnimationFrame(() => window.dispatchEvent(new Event('scroll')));
+    }
+  }
+
+  guideShown() {
+    const layer = document.querySelector('.sj-guide');
+    return !!layer && !layer.hidden;
+  }
+
+  // Bubbles of the current kind of play, once per device.
+  showFirstGuide() {
+    window.Salle.firstGuide(window.FraterGuide.kind(this), window.FraterGuide.steps(this));
+  }
+
+  snapCamera() {
+    const targets = this.heli && this.heli.departing ? [this.heli] : this.players.filter(p => !p.dead);
+    this.camera.update(1, targets, this.map.cols * TILE_SIZE, this.map.rows * TILE_SIZE, this.canvas.width, this.canvas.height);
   }
 
   updateMobileHUDVisibility() {
@@ -4267,6 +4305,7 @@ class Game {
       leaveWarning: 'Une mission ou un match en cours sera perdu et ne comptera pas dans les records. Réglages et records déjà acquis sont conservés (tous les niveaux restent ouverts).',
       saveKeys: [SETTINGS_KEY, 'frater_fortis_versus'],
       records: () => window.FraterRecords.rows(),
+      guide: () => window.FraterGuide.steps(this),
       canOpenByKey: () => !this.openWindow(),
       canOpenByPad: () => !this.openWindow(),
       button: false
@@ -4422,6 +4461,10 @@ class Game {
     document.getElementById('btn-pause-codex').onclick = () => {
       this.showScreen('screen-codex');
       document.querySelector('.codex-tab[data-tab="heroes"]').click();
+    };
+    document.getElementById('btn-howto').onclick = () => {
+      window.Salle.resetGuides();
+      window.Salle.guide(window.FraterGuide.overview(this, true));
     };
     document.getElementById('btn-portal').onclick = () => window.Salle.goPortal();
     document.getElementById('btn-set-volumes').onclick = () => window.Salle.open();
@@ -4761,7 +4804,11 @@ class Game {
     if (this.twoPlayer) {
       this.players.push(new Player(1, this.p2Hero, this.spawnPoint.x + 22, this.spawnPoint.y));
     }
-    for (const p of this.players) p.lives = this.rules.lives;
+    for (const p of this.players) {
+      p.lives = this.rules.lives;
+      p.y = this.groundY * TILE_SIZE;
+      p.onGround = true;
+    }
 
     this.camera.x = 0;
     this.camera.y = 0;
@@ -4772,6 +4819,8 @@ class Game {
     const lvlCfg = CAMPAIGN_LEVELS[levelId] || CAMPAIGN_LEVELS[0];
     this.sound.setTrack(lvlCfg.music);
     if (this.sound.musicEnabled) this.sound.startMusic();
+    this.snapCamera();
+    this.showFirstGuide();
   }
 
   // One enemy out of five is removed or doubled.
@@ -4944,6 +4993,7 @@ class Game {
 
   update(dt) {
     this.input.updateGamepadCount();
+    if (this.input.padActive()) this.input.lastDevice = 'pad';
 
     // Common menu open: nothing moves, no timer runs.
     if (window.Salle.isOpen()) {
@@ -5029,6 +5079,16 @@ class Game {
     }
   }
 
+  hudCards() {
+    const h = 54;
+    return {
+      w: Math.min(195, Math.floor((this.canvas.width - 34) / 2)),
+      h,
+      // Touch controls own the bottom of the screen.
+      y: this.input.shouldShowMobileHUD() ? this.hudTop + 40 : this.canvas.height - h - 12
+    };
+  }
+
   renderHUD(ctx, w, h) {
     if (this.state !== 'playing' && this.state !== 'paused') return;
 
@@ -5048,12 +5108,9 @@ class Game {
     ctx.font = '11px sans-serif';
     ctx.fillText(`Kills: ${this.kills}  •  Cages: ${this.rescuedCount}  •  ${this.missionTime.toFixed(0)}s`, 22, top + 27);
 
-    const cardW = Math.min(195, Math.floor((w - 34) / 2));
-    const cardH = 54;
+    const { w: cardW, h: cardH, y: cy } = this.hudCards();
     this.players.forEach((p, idx) => {
       const cx = 12 + idx * (cardW + 10);
-      // Touch controls own the bottom of the screen.
-      const cy = touch ? top + 40 : h - cardH - 12;
 
       ctx.fillStyle = 'rgba(9, 24, 59, 0.9)';
       ctx.fillRect(cx, cy, cardW, cardH);
