@@ -132,7 +132,20 @@
   #screen-title { justify-content: flex-start; padding-top: 56px; }
   #screen-title > .title-emblem { margin-top: auto; }
   #screen-title > .controls-hint-bar { margin-bottom: auto; flex-shrink: 0; }
-  #btn-portal { grid-column: 1 / -1; }
+  #btn-portal, #btn-versus { grid-column: 1 / -1; }
+  .versus-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; }
+  .versus-row > strong { min-width: 62px; color: var(--gold-bright); font-size: 13px; }
+  .versus-rule, .versus-note { margin: 0 0 10px; font-size: 12px; color: #C9D6F0; line-height: 1.4; }
+  #versus-preview { display: block; width: 100%; max-width: 480px; height: auto; margin: 0 auto 10px; border: 2px solid var(--gold-warm); border-radius: 8px; }
+  .versus-teams { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 10px; margin-bottom: 10px; }
+  .versus-team { border: 2px solid; border-radius: 8px; padding: 8px 10px; background: rgba(5, 11, 26, 0.65); }
+  .versus-team h4 { margin: 0 0 6px; font-size: 13px; }
+  .versus-seat { display: flex; gap: 6px; margin-bottom: 6px; }
+  .versus-seat select { flex: 1; min-width: 0; background: var(--navy-deep); color: #fff; border: 1px solid var(--gold-warm); border-radius: 4px; padding: 6px; font-weight: 700; }
+  .versus-seat select:disabled { opacity: 0.55; }
+  .versus-launch { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px; }
+  #btn-versus-start:disabled { filter: grayscale(1); opacity: 0.6; }
+  .new-record { color: #FFD166; font-weight: 900; }
   @media (max-width: 720px) {
     #quick-bar .lbl, #gamepad-status { display: none; }
   }
@@ -643,6 +656,10 @@
         🛡️ 2 LUSORES (COOP LOCAL)
         <span class="btn-sub">Guillaumus &amp; Florianus Ensemble</span>
       </button>
+      <button id="btn-versus" class="roman-btn">
+        🚩 ARÈNES VERSUS
+        <span class="btn-sub">Défense de zone &amp; Capture du drapeau, 1c1 ou 2c2</span>
+      </button>
       <button id="btn-open-codex" class="roman-btn">
         📜 CODEX MILITARIS
         <span class="btn-sub">Héros, Pierra Hillardum, Crux Joachimus &amp; Boss</span>
@@ -661,6 +678,7 @@
       <div><strong>J1 (Guillaumus):</strong> ZQSD • Baisser <strong>S</strong> • Tir <strong>F</strong> • Mêlée <strong>G</strong> • Spécial <strong>H</strong></div>
       <div><strong>J2 (Florianus):</strong> Flèches • Baisser <strong>↓</strong> • Tir <strong>K</strong> • Mêlée <strong>L</strong> • Spécial <strong>M</strong></div>
       <div><strong>Manettes &amp; Mobile:</strong> Détection automatique ou via <em>Vue</em></div>
+      <div><strong>Versus:</strong> Défense de zone et Capture du drapeau, à deux ou contre l'IA</div>
     </div>
     <div id="app-version"></div>
   </div>
@@ -695,6 +713,51 @@
             🔥 LANCER L'ASSAUT !
           </button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VERSUS SETUP SCREEN (js/versus.js) -->
+  <div id="screen-versus" class="screen-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>🚩 ARÈNES VERSUS</h2>
+        <button id="btn-versus-back" class="close-btn">← Accueil</button>
+      </div>
+      <div class="modal-body">
+        <div class="versus-row"><strong>Mode</strong><span id="versus-mode" class="hero-pills"></span></div>
+        <p id="versus-rule" class="versus-rule"></p>
+        <div class="versus-row"><strong>Format</strong><span id="versus-size" class="hero-pills"></span></div>
+        <div class="versus-row"><strong>Arène</strong><span id="versus-map" class="hero-pills"></span></div>
+        <canvas id="versus-preview" width="480" height="200"></canvas>
+        <div class="versus-teams">
+          <div class="versus-team" style="border-color:#F87171">
+            <h4 style="color:#F87171">ÉQUIPE ROUGES</h4>
+            <div id="versus-team-0"></div>
+          </div>
+          <div class="versus-team" style="border-color:#38BDF8">
+            <h4 style="color:#38BDF8">ÉQUIPE BLEUS</h4>
+            <div id="versus-team-1"></div>
+          </div>
+        </div>
+        <p id="versus-note" class="versus-note"></p>
+        <div class="versus-launch">
+          <button type="button" id="btn-versus-level" class="chip-btn">🎚️ Difficulté</button>
+          <button type="button" id="btn-versus-start" class="roman-btn primary" style="padding: 12px 26px;">🔥 AU COMBAT !</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="screen-versus-result" class="screen-overlay hidden">
+    <div class="banner-box">
+      <h2 id="versus-result-title"></h2>
+      <div id="versus-result-subtitle" style="color:var(--gold-bright); font-weight:700; font-size:14px;"></div>
+      <div id="versus-result-stats" class="stats-summary"></div>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <button id="btn-versus-again" class="roman-btn primary">🔄 REVANCHE</button>
+        <button id="btn-versus-setup" class="roman-btn">🚩 CHANGER LE MATCH</button>
+        <button id="btn-versus-title" class="roman-btn">🏠 RETOUR AU TITRE</button>
       </div>
     </div>
   </div>
@@ -843,6 +906,7 @@
 </div>
 
 <script src="js/socle.js"></script>
+<script src="js/records.js"></script>
 <script>
 /**
  * ============================================================================
@@ -2598,7 +2662,7 @@ class Projectile {
 
       for (const enemy of game.enemies) {
         if (enemy.dead || this.hitSet.has(enemy)) continue;
-        const eh = enemy.type === 'crux_joachimus' ? 18 : 28;
+        const eh = enemy.hitHeight || (enemy.type === 'crux_joachimus' ? 18 : 28);
         if (Math.abs(this.x - enemy.x) < 14 && this.y > enemy.y - eh && this.y < enemy.y + 4) {
           if (enemy.type === 'shield' && !this.piercing && !this.explosive && this.y < enemy.y - 10) {
             const shotFromFront = (this.vx > 0 && enemy.facing < 0) || (this.vx < 0 && enemy.facing > 0);
@@ -4115,6 +4179,8 @@ class Game {
     this.hudTop = 10;
     this.difficulty = 'normal';
     this.rules = DIFFICULTY_RULES.normal;
+    this.missionDifficulty = 'normal';
+    this.versus = null;        // js/versus.js, created after the game
 
     this.spawnPoint = { x: 80, y: 300 };
     this.kills = 0;
@@ -4162,7 +4228,7 @@ class Game {
 
   updateMobileHUDVisibility() {
     const mobileDiv = document.getElementById('mobile-controls');
-    if (this.state === 'playing' && this.input.shouldShowMobileHUD()) {
+    if ((this.state === 'playing' || this.state === 'versus') && this.input.shouldShowMobileHUD()) {
       mobileDiv.classList.remove('hidden');
     } else {
       mobileDiv.classList.add('hidden');
@@ -4191,13 +4257,16 @@ class Game {
         ['Quartier général', 'Tab', 'Select'],
         ['Couper le son', 'M (hors coop en mission)', 'Menu Pause'],
         ['Pause', 'Échap', 'Start'],
-        ['Difficulté', 'Vies et ennemis', 'Dès la mission suivante']
+        ['Arènes versus', 'Mêmes touches', 'Manette 1 : J1, manette 2 : J2'],
+        ['Difficulté', 'Vies, ennemis, IA', 'Dès la mission ou le match suivant']
       ],
       onPause: () => this.input.clear(),
       onResume: () => this.input.clear(),
       onTitle: () => this.goTitle(),
       canTitle: () => document.getElementById('screen-title').classList.contains('hidden'),
-      leaveWarning: 'Le jeu ne sauvegarde aucune progression : une mission en cours sera perdue (tous les niveaux restent ouverts). Vos réglages sont conservés.',
+      leaveWarning: 'Une mission ou un match en cours sera perdu et ne comptera pas dans les records. Réglages et records déjà acquis sont conservés (tous les niveaux restent ouverts).',
+      saveKeys: [SETTINGS_KEY, 'frater_fortis_versus'],
+      records: () => window.FraterRecords.rows(),
       canOpenByKey: () => !this.openWindow(),
       canOpenByPad: () => !this.openWindow(),
       button: false
@@ -4209,12 +4278,15 @@ class Game {
     this.difficulty = level;
     if (changed && (this.state === 'playing' || this.state === 'paused')) {
       this.showBanner('Difficulté appliquée à la prochaine mission', 2.5);
+    } else if (changed && this.state === 'versus') {
+      this.showBanner('Difficulté appliquée au prochain match', 2.5);
     }
+    if (changed && this.versus && this.openWindow() === 'screen-versus') this.versus.renderSetup();
   }
 
   // The game window (map, codex, settings, headquarters) currently shown, if any.
   openWindow() {
-    return ['screen-campaign', 'screen-codex', 'screen-settings', 'screen-pause']
+    return ['screen-campaign', 'screen-versus', 'screen-codex', 'screen-settings', 'screen-pause']
       .find(id => !document.getElementById(id).classList.contains('hidden')) || null;
   }
 
@@ -4224,6 +4296,7 @@ class Game {
   }
 
   leaveMission() {
+    if (this.versus) this.versus.stop();
     this.state = 'menu';
     this.timers = [];
     this.banner = null;
@@ -4456,6 +4529,7 @@ class Game {
 
     const BACK = {
       'screen-campaign': 'btn-campaign-back',
+      'screen-versus': 'btn-versus-back',
       'screen-codex': 'btn-codex-back',
       'screen-settings': 'btn-settings-back',
       'screen-pause': 'btn-resume'
@@ -4471,7 +4545,7 @@ class Game {
         // With no window open, Escape never gets here: the common menu takes it.
         const open = this.openWindow();
         if (open) document.getElementById(BACK[open]).click();
-      } else if (e.key && e.key.toLowerCase() === 'm' && !(this.twoPlayer && this.state === 'playing')) {
+      } else if (e.key && e.key.toLowerCase() === 'm' && !(this.twoPlayer && (this.state === 'playing' || this.state === 'versus'))) {
         // e.key follows the layout: on AZERTY the physical KeyM position types a comma.
         this.toggleMute();
       }
@@ -4479,7 +4553,7 @@ class Game {
   }
 
   showScreen(id) {
-    ['screen-title', 'screen-campaign', 'screen-codex', 'screen-settings', 'screen-pause', 'screen-result'].forEach(s => {
+    ['screen-title', 'screen-campaign', 'screen-codex', 'screen-settings', 'screen-pause', 'screen-result', 'screen-versus', 'screen-versus-result'].forEach(s => {
       const el = document.getElementById(s);
       if (s === id) el.classList.remove('hidden');
       else el.classList.add('hidden');
@@ -4650,6 +4724,8 @@ class Game {
   }
 
   startMission(levelId) {
+    if (this.versus) this.versus.stop();
+    this.missionDifficulty = this.difficulty;
     this.selectedLevel = levelId;
     const built = LevelBuilder.build(levelId);
     this.map = built.map;
@@ -4808,7 +4884,7 @@ class Game {
       <div>⏱️ Temps de mission : <strong>${this.missionTime.toFixed(1)}s</strong></div>
       <div>💀 Ennemis neutralisés : <strong>${this.kills}</strong></div>
       <div>⛓️ Frères libérés : <strong>${this.rescuedCount}</strong></div>
-    `;
+    ` + this.recordLine(true);
     document.getElementById('btn-next-level').style.display = this.selectedLevel < CAMPAIGN_LEVELS.length - 1 ? 'flex' : 'none';
     this.showScreen('screen-result');
   }
@@ -4821,9 +4897,14 @@ class Game {
     document.getElementById('result-stats').innerHTML = `
       <div>💀 Ennemis vaincus : <strong>${this.kills}</strong></div>
       <div>⛓️ Frères libérés : <strong>${this.rescuedCount}</strong></div>
-    `;
+    ` + this.recordLine(false);
     document.getElementById('btn-next-level').style.display = 'none';
     this.showScreen('screen-result');
+  }
+
+  recordLine(won) {
+    const beaten = window.FraterRecords.mission(this, won);
+    return beaten.length ? `<div class="new-record">Nouveau record ! (${beaten.join(', ')})</div>` : '';
   }
 
   updateArena(dt) {
@@ -4870,6 +4951,12 @@ class Game {
       return;
     }
     this.input.latchPads();
+
+    if (this.state === 'versus' || this.state === 'versus_over') {
+      this.versus.update(dt);
+      this.input.endFrame();
+      return;
+    }
 
     if (this.state !== 'playing') {
       this.input.endFrame();
@@ -5026,6 +5113,11 @@ class Game {
 
     this.renderBackground(ctx, w, h);
 
+    if (this.state === 'versus' || this.state === 'versus_over') {
+      this.versus.render(ctx, w, h);
+      return;
+    }
+
     if (this.map && (this.state === 'playing' || this.state === 'paused' || this.state === 'victory' || this.state === 'gameover')) {
       ctx.save();
       const shake = this.state === 'paused' || window.Salle.isOpen() ? 0 : this.shakeAmount;
@@ -5068,8 +5160,10 @@ class Game {
 
 window.onload = function () {
   window.legioGame = new Game();
+  window.legioGame.versus = new window.FraterVersus.Versus(window.legioGame);
 };
 </script>
+<script src="js/versus.js"></script>
 <script src="js/extras.js"></script>
 </body>
 </html>

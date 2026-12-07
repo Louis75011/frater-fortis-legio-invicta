@@ -12,6 +12,18 @@ Run-and-gun 2D rétro inspiré de Broforce, dans une légion romaine d'arcade. D
 - Extraction finale en hélicoptère : quelques secondes de pilotage avant le décollage, par chacun des survivants.
 - Trois difficultés : Facile (4 vies, moins d'ennemis), Normal (3 vies), Difficile (2 vies, plus d'ennemis). Appliquées au lancement d'une mission.
 
+## Arènes versus
+
+Depuis l'écran titre, « Arènes versus » : deux modes locaux, sur le même écran, à 1 contre 1 ou 2 contre 2. Chaque place est tenue par le joueur 1, le joueur 2 ou l'IA, et chaque joueur choisit son héros.
+
+- **Défense de zone** : un point par seconde quand seule votre équipe occupe la zone, rien si elle est disputée. La zone change de place toutes les 20 s. Premier à 50, en 3 minutes.
+- **Capture du drapeau** : rapporter le drapeau adverse à sa base quand le sien y est. Un porteur touché le lâche ; il rentre au contact de son équipe ou après 6 s. Premier à 3, en 4 minutes.
+- À la fin du temps, le meilleur score gagne. En cas d'égalité : mort subite d'une minute, puis match nul.
+- Trois arènes symétriques : Forum, Pons, Fornax. Le décor n'y est pas destructible.
+- Pas de tir ami. Les combattants ont une barre de vie, réapparaissent à leur base (2 s en zone, 3,5 s au drapeau) et disposent de 2 spéciaux par vie.
+- La difficulté du menu Pause règle l'IA (appliquée au match suivant).
+- Tactile : un seul joueur (J1). Sur petit écran, la vue suit le joueur et des flèches montrent les objectifs hors champ.
+
 ## Héros
 
 Guillaumus, Florianus, Emilius, Luigus, Super Marius, Ludovicus, Maximus et Seneca, chacun avec son arme et son attaque spéciale.
@@ -38,14 +50,22 @@ Guillaumus, Florianus, Emilius, Luigus, Super Marius, Ludovicus, Maximus et Sene
 | Couper le son | M (hors coop en mission) | | menu Pause | bouton Son |
 | Plein écran | menu Pause | | Select hors mission | bouton |
 
+En arène versus, les touches sont les mêmes ; la manette 1 est celle du joueur 1, la manette 2 celle du joueur 2.
+
 Les réglages proposent les dispositions AZERTY, QWERTY et solo aux flèches. À la manette, les menus se parcourent à la croix, A valide, B revient ; dans le Codex, haut et bas font défiler.
 
 ## Pause et quartier général
 
-- **Pause** (commun à la salle de jeux) : reprendre, volume de la musique et des bruitages, difficulté, plein écran, commandes, retour au titre, salle de jeux.
+- **Pause** (commun à la salle de jeux) : reprendre, volume de la musique et des bruitages, difficulté, plein écran, records, sauvegarde, commandes, retour au titre, salle de jeux.
 - **Quartier général** (en mission) : Codex, réglages d'affichage, recommencer le niveau, carte de campagne.
 
-Les réglages sont conservés d'une visite à l'autre. La progression n'est pas sauvegardée : tous les niveaux sont ouverts.
+Les réglages et les records sont conservés d'une visite à l'autre. Il n'y a pas de progression à sauvegarder : tous les niveaux sont ouverts.
+
+## Records et code de sauvegarde
+
+- **Records** (menu Pause), affichés pour la difficulté choisie : temps par niveau, ennemis en une mission, frères libérés, meilleure arène de survie, victoires et défaites contre l'IA en zone et au drapeau.
+- Seules les parties terminées comptent. En versus, il faut que les joueurs soient tous du même côté, face à des IA seulement.
+- **Sauvegarde** (menu Pause) : un code à copier ou un fichier, pour passer réglages et records d'un appareil à l'autre.
 
 ## Lancer en local
 
@@ -60,6 +80,8 @@ python3 -m http.server 8080
 ```
 index.html            le jeu complet (HTML, CSS, JavaScript)
 js/socle.js           menu Pause commun à la salle de jeux (ne pas modifier ici)
+js/records.js         records des missions et des arènes
+js/versus.js          arènes versus : cartes, règles, IA
 js/extras.js          plein écran, version, hors ligne, menus à la manette
 sw.js, manifest.webmanifest, icons/
 ```

@@ -17,11 +17,20 @@
  *   leaveWarning: 'text',                  what is lost when leaving
  *   canOpenByKey: () => true,              false lets Escape reach the game
  *   canOpenByPad: () => true,              false lets Start reach the game
- *   button: { top: '8px', left: '8px' }    floating button position, or false
+ *   button: { top: '8px', left: '8px' },   floating button position, or false
+ *   saveKeys: ['localStorage-key'],        what the save code carries ('prefix*' allowed).
+ *                                          Settings and records are always included.
+ *   records: () => [['Label', 'value']]    shows "Records" in the menu
  * });
  *
  * Salle.open(), Salle.close(), Salle.isOpen(), Salle.confirm(text, opts) -> Promise<boolean>,
  * Salle.goPortal(), Salle.volume(), Salle.difficulty()
+ *
+ * Records, kept per game and carried by the save code:
+ *   Salle.stat(name, fallback = 0)          read
+ *   Salle.add(name, amount = 1)             counter, returns the new total
+ *   Salle.set(name, value)                  plain value
+ *   Salle.best(name, value, 'max' | 'min')  keeps the better one, true if it is a new record
  */
 (function () {
   'use strict';
@@ -55,13 +64,89 @@
   let panel = null;
   let items = [];
   let index = 0;
-  let view = null;            // null (closed) | 'menu' | 'controls' | 'confirm'
+  let view = null;            // null (closed) | 'menu' | 'controls' | 'records' | 'save' | 'paste' | 'confirm'
   let settling = false;       // true until pad buttons are released after closing
   let pending = null;         // resolver of the current confirm dialog
   let confirm_return = null;
   let paused = false;
 
   const storage_key = () => 'salle_reglages_' + options.id;
+  const records_key = () => 'salle_records_' + options.id;
+
+  function read_records() {
+    try { return JSON.parse(localStorage.getItem(records_key()) || '{}') || {}; } catch (e) { return {}; }
+  }
+  function stat(name, fallback = 0) {
+    const value = read_records()[name];
+    return value === undefined ? fallback : value;
+  }
+  function set_stat(name, value) {
+    const all = read_records();
+    all[name] = value;
+    try { localStorage.setItem(records_key(), JSON.stringify(all)); } catch (e) { /* private mode */ }
+    return value;
+  }
+  function add_stat(name, amount = 1) {
+    return set_stat(name, (Number(stat(name)) || 0) + amount);
+  }
+  function best_stat(name, value, mode = 'max') {
+    const old = stat(name, null);
+    if (!Number.isFinite(value) || (old !== null && (mode === 'min' ? value >= old : value <= old))) return false;
+    set_stat(name, value);
+    return true;
+  }
+
+  // ----- Save code: SJ1.<game>.<base64 gzip JSON> (SJ0 when gzip is missing) -----
+  function save_keys() {
+    const declared = [storage_key(), records_key(), ...(options.saveKeys || [])];
+    const wanted = (key) => declared.some((d) => (d.endsWith('*') ? key.startsWith(d.slice(0, -1)) : key === d));
+    return { wanted, present: Object.keys(localStorage).filter(wanted) };
+  }
+  async function through(bytes, stream) {
+    return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+  }
+  async function export_code() {
+    const data = {};
+    save_keys().present.forEach((key) => { data[key] = localStorage.getItem(key); });
+    let bytes = new TextEncoder().encode(JSON.stringify(data));
+    let kind = 'SJ0';
+    if (window.CompressionStream) { bytes = await through(bytes, new CompressionStream('gzip')); kind = 'SJ1'; }
+    let binary = '';
+    for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+    return kind + '.' + options.id + '.' + btoa(binary);
+  }
+  async function decode(code) {
+    const parts = String(code).replace(/\s+/g, '').split('.');
+    if (parts.length !== 3 || !/^SJ[01]$/.test(parts[0])) throw new Error('Ce n\u2019est pas un code de sauvegarde complet.');
+    if (parts[1] !== options.id) throw new Error('Ce code vient d\u2019un autre jeu : ' + parts[1] + '.');
+    let data;
+    try {
+      let bytes = Uint8Array.from(atob(parts[2]), (c) => c.charCodeAt(0));
+      if (parts[0] === 'SJ1') bytes = await through(bytes, new DecompressionStream('gzip'));
+      data = JSON.parse(new TextDecoder().decode(bytes));
+    } catch (e) { throw new Error('Code abîmé ou incomplet.'); }
+    const { wanted } = save_keys();
+    const entries = Object.entries(data || {}).filter(([key, value]) => wanted(key) && typeof value === 'string');
+    if (!entries.length) throw new Error('Ce code ne contient aucune sauvegarde.');
+    return entries;
+  }
+  async function import_code(code) {
+    let entries;
+    try { entries = await decode(code); } catch (error) { note(error.message); return false; }
+    const yes = await ask('Remplacer la sauvegarde de cet appareil par celle du code ?\nLe jeu redémarre ensuite.', { ok: 'Remplacer' });
+    if (!yes) return false;
+    const kept = new Set(entries.map(([key]) => key));
+    const stale = save_keys().present.filter((key) => !kept.has(key));
+    const set = Storage.prototype.setItem;
+    const remove = Storage.prototype.removeItem;
+    stale.forEach((key) => remove.call(localStorage, key));
+    entries.forEach(([key, value]) => set.call(localStorage, key, value));
+    // A game saving while the page unloads must not overwrite what was just imported.
+    const frozen = new Set([...kept, ...stale]);
+    Storage.prototype.setItem = function (key, value) { if (!(this === localStorage && frozen.has(key))) set.call(this, key, value); };
+    window.location.reload();
+    return true;
+  }
 
   function load() {
     try { settings = { ...settings, ...JSON.parse(localStorage.getItem(storage_key()) || '{}') }; } catch (e) { /* defaults */ }
@@ -95,6 +180,8 @@
       '.sj-value{color:#f6c453;white-space:nowrap}',
       '.sj-table{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:10px}',
       '.sj-table td,.sj-table th{border-bottom:1px solid #35375a;padding:5px 4px;text-align:left;vertical-align:top}',
+      '.sj-code{display:block;width:100%;box-sizing:border-box;height:96px;margin:0 0 8px;padding:8px;border:1px solid #4a4c72;border-radius:9px;background:#0e0f20;color:#f4f0e2;font:12px monospace;resize:vertical;word-break:break-all}',
+      '.sj-note{min-height:1.4em;margin:4px 0;color:#f6c453;font-size:13px;text-align:center}',
       '.sj-fab{position:fixed;z-index:2147482000;width:38px;height:38px;border-radius:9px;border:1px solid #d9a441;background:rgba(21,22,43,.85);color:#f6c453;font-size:17px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}'
     ].join('');
     document.head.appendChild(style);
@@ -159,6 +246,64 @@
     }, () => '◀ ' + Math.round(settings[key] * 100) + ' % ▶');
   }
 
+  function note(message) {
+    const line = panel.querySelector('.sj-note');
+    if (line) line.textContent = message;
+  }
+  function add_note() {
+    panel.appendChild(element('div', 'sj-note'));
+  }
+  function code_box(value) {
+    let box = panel.querySelector('.sj-code');
+    if (!box) {
+      box = element('textarea', 'sj-code');
+      box.spellcheck = false;
+      box.setAttribute('aria-label', 'Code de sauvegarde');
+      panel.insertBefore(box, panel.querySelector('.sj-item'));
+    }
+    box.value = value;
+    return box;
+  }
+
+  async function copy_code() {
+    const code = await export_code();
+    try {
+      await navigator.clipboard.writeText(code);
+      note('Code copié. Colle-le sur l\u2019autre appareil.');
+    } catch (e) {
+      code_box(code).select();
+      note('Copie ce code à la main, en entier.');
+    }
+  }
+  async function download_code() {
+    const link = element('a');
+    link.href = URL.createObjectURL(new Blob([await export_code()], { type: 'text/plain' }));
+    link.download = 'sauvegarde-' + options.id + '-' + new Date().toISOString().slice(0, 10) + '.txt';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    note('Fichier téléchargé.');
+  }
+  function pick_file() {
+    const input = element('input');
+    input.type = 'file';
+    input.accept = '.txt,text/plain';
+    input.addEventListener('change', () => {
+      if (input.files[0]) input.files[0].text().then(import_code);
+    });
+    input.click();
+  }
+
+  function add_table(rows) {
+    const table = element('table', 'sj-table');
+    rows.forEach((row, i) => {
+      const line = element('tr');
+      row.forEach((cell) => line.appendChild(element(i || !rows.head ? 'td' : 'th', '', String(cell))));
+      table.appendChild(line);
+    });
+    panel.appendChild(table);
+  }
+
   function render(next_view) {
     view = next_view;
     panel.textContent = '';
@@ -187,6 +332,8 @@
           }
         });
       }
+      if (options.records) add_item('Records', { press: () => render('records') });
+      add_item('Sauvegarde', { press: () => render('save') });
       if (options.controls && options.controls.length) add_item('Commandes', { press: () => render('controls') });
       if (options.onTitle && (!options.canTitle || options.canTitle())) {
         add_item('Retour au titre', {
@@ -195,16 +342,33 @@
         });
       }
       add_item('Salle de jeux', { press: go_portal });
-    } else {
+    } else if (view === 'controls') {
       panel.appendChild(element('h2', '', 'Commandes'));
-      const table = element('table', 'sj-table');
-      [['Action', 'Clavier', 'Manette'], ...options.controls].forEach((row, i) => {
-        const line = element('tr');
-        row.forEach((cell) => line.appendChild(element(i ? 'td' : 'th', '', cell)));
-        table.appendChild(line);
-      });
-      panel.appendChild(table);
+      const rows = [['Action', 'Clavier', 'Manette'], ...options.controls];
+      rows.head = true;
+      add_table(rows);
       add_item('Retour', { press: () => render('menu') });
+    } else if (view === 'records') {
+      panel.appendChild(element('h2', '', 'Records'));
+      const rows = options.records();
+      if (rows.length) add_table(rows);
+      else panel.appendChild(element('p', '', 'Aucun record pour le moment.'));
+      add_item('Retour', { press: () => render('menu') });
+    } else if (view === 'save') {
+      panel.appendChild(element('h2', '', 'Sauvegarde'));
+      panel.appendChild(element('p', '', 'Pour passer d\u2019un appareil à l\u2019autre.'));
+      add_item('Copier mon code', { press: copy_code });
+      add_item('Télécharger en fichier', { press: download_code });
+      add_item('Coller un code', { press: () => render('paste') });
+      add_item('Importer un fichier', { press: pick_file });
+      add_item('Retour', { press: () => render('menu') });
+      add_note();
+    } else if (view === 'paste') {
+      panel.appendChild(element('h2', '', 'Coller un code'));
+      add_item('Importer ce code', { press: () => import_code(panel.querySelector('.sj-code').value) });
+      add_item('Retour', { press: () => render('save') });
+      add_note();
+      code_box('').focus();
     }
     highlight();
   }
@@ -296,7 +460,8 @@
   }
   function back() {
     if (view === 'confirm') answer(false);
-    else if (view === 'controls') render('menu');
+    else if (view === 'paste') render('save');
+    else if (view === 'controls' || view === 'records' || view === 'save') render('menu');
     else close();
   }
 
@@ -312,6 +477,11 @@
       return;
     }
     event.stopImmediatePropagation();
+    // Typing and pasting in the save code box keeps its normal behaviour.
+    if (typing && event.target.classList.contains('sj-code')) {
+      if (event.code === 'Escape') { event.preventDefault(); event.target.blur(); back(); }
+      return;
+    }
     if (event.code === 'Tab' || event.code === 'F5' || event.code === 'F12' || event.ctrlKey || event.metaKey) return;
     event.preventDefault();
     if (event.code === 'ArrowUp' || event.code === 'KeyW') move(-1);
@@ -391,6 +561,10 @@
     confirm: ask,
     goPortal: go_portal,
     volume: () => ({ music: settings.music, sfx: settings.sfx }),
-    difficulty: () => settings.difficulty
+    difficulty: () => settings.difficulty,
+    stat,
+    add: add_stat,
+    set: set_stat,
+    best: best_stat
   };
 })();

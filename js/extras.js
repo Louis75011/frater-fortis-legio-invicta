@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '1.1.0';
+  const VERSION = '1.2.0';
 
   const version_label = document.getElementById('app-version');
   if (version_label) version_label.textContent = 'v' + VERSION;
@@ -27,6 +27,7 @@
 
   const BACK_BUTTONS = {
     'screen-campaign': 'btn-campaign-back',
+    'screen-versus': 'btn-versus-back',
     'screen-codex': 'btn-codex-back',
     'screen-settings': 'btn-settings-back',
     'screen-pause': 'btn-resume'
@@ -42,7 +43,7 @@
   }
 
   function items_of(screen) {
-    return Array.from(screen.querySelectorAll(FOCUSABLE)).filter(el => el.offsetParent !== null);
+    return Array.from(screen.querySelectorAll(FOCUSABLE)).filter(el => el.offsetParent !== null && !el.disabled);
   }
 
   function paint(items) {
@@ -101,7 +102,7 @@
 
     if (pressed('select')) {
       if (game.state === 'playing' || game.state === 'paused') game.toggleHeadquarters();
-      else toggle_fullscreen();
+      else if (game.state !== 'versus') toggle_fullscreen();
     }
     // Start opens the common menu (js/socle.js), except over a game window where it closes it.
     if (pressed('start') && game.openWindow()) {
@@ -110,7 +111,7 @@
       return;
     }
 
-    const screen = game.state === 'playing' ? null : visible_screen();
+    const screen = game.state === 'playing' || game.state === 'versus' ? null : visible_screen();
     if (!screen) {
       if (last_screen) paint([]);
       last_screen = '';
