@@ -1,6 +1,6 @@
 # Broforce: Legio Invicta
 
-**[Jouer en ligne](https://louis75011.github.io/broforce-legio-invicta/)**
+**[Jouer en ligne](https://broforce-legio-invicta.vercel.app)** - miroir sur [GitHub Pages](https://louis75011.github.io/broforce-legio-invicta/)
 
 Run-and-gun 2D rétro inspiré de Broforce, dans une légion romaine d'arcade. Décors destructibles, un ou deux joueurs sur le même écran.
 
