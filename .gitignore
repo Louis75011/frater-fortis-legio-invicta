@@ -1,0 +1,9 @@
+node_modules/
+.claude/
+.vercel/
+.vscode/
+.env
+*.log
+.DS_Store
+Thumbs.db
+*:Zone.Identifier

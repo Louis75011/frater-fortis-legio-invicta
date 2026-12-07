@@ -1,0 +1,13 @@
+{
+  "name": "Broforce: Legio Invicta",
+  "short_name": "Legio",
+  "description": "Run-and-gun 2D rétro à un ou deux joueurs.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#050B1A",
+  "theme_color": "#09183B",
+  "icons": [{ "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
