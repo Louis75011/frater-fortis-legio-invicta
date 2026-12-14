@@ -1,8 +1,8 @@
-// Fullscreen, version label, service worker and gamepad menu navigation.
+// Fullscreen, version label, service worker and gamepad menu navigation (any connected pad drives the menus).
 (function () {
   'use strict';
 
-  const VERSION = '1.3.0';
+  const VERSION = '1.4.0';
 
   const version_label = document.getElementById('app-version');
   if (version_label) version_label.textContent = 'v' + VERSION;
@@ -36,7 +36,8 @@
 
   let focus_index = 0;
   let last_screen = '';
-  let previous = {};
+  let previous = new Map();     // last state of each pad: edges are found pad by pad, so a held button elsewhere hides nothing
+  let intro_seen = false;
 
   function visible_screen() {
     return Array.from(document.querySelectorAll('.screen-overlay')).find(el => !el.classList.contains('hidden'));
@@ -66,56 +67,55 @@
     }
   }
 
-  function read_pad() {
-    if (!navigator.getGamepads) return null;
-    const pads = Array.from(navigator.getGamepads()).filter(p => p && p.connected);
-    if (!pads.length) return null;
-    const any = test => pads.some(test);
-    const button = i => any(p => p.buttons[i] && p.buttons[i].pressed);
-    return {
-      up: button(12) || any(p => p.axes[1] < -0.6),
-      down: button(13) || any(p => p.axes[1] > 0.6),
-      left: button(14) || any(p => p.axes[0] < -0.6),
-      right: button(15) || any(p => p.axes[0] > 0.6),
-      ok: button(0),
-      back: button(1),
-      select: button(8),
-      start: button(9),
-      // Right stick, used to scroll long screens.
-      scroll: pads.map(p => p.axes[3] || 0).find(v => Math.abs(v) > 0.3) || 0
-    };
+  // One state per connected pad.
+  function read_pads() {
+    if (!navigator.getGamepads) return [];
+    return Array.from(navigator.getGamepads()).filter(p => p && p.connected).map((p) => {
+      const button = i => Boolean(p.buttons[i] && p.buttons[i].pressed);
+      return {
+        id: p.index,
+        up: button(12) || p.axes[1] < -0.6,
+        down: button(13) || p.axes[1] > 0.6,
+        left: button(14) || p.axes[0] < -0.6,
+        right: button(15) || p.axes[0] > 0.6,
+        ok: button(0),
+        back: button(1),
+        select: button(8),
+        // Right stick, used to scroll long screens.
+        scroll: Math.abs(p.axes[3] || 0) > 0.3 ? p.axes[3] : 0
+      };
+    });
   }
 
   function poll() {
     requestAnimationFrame(poll);
     const game = window.legioGame;
-    const pad = read_pad();
-    if (!game || !pad) return;
+    const pads = read_pads();
+    if (!game || !pads.length) { previous = new Map(); return; }
+    const remember = () => { previous = new Map(pads.map(p => [p.id, p])); };
 
-    // The common menu handles the gamepad on its own.
-    if (window.Salle.isOpen()) {
-      previous = pad;
-      return;
-    }
+    // The opening screens (js/intro.js) own the pad until they are skipped; the press that skips them is not a menu press.
+    if (window.SalleIntro && window.SalleIntro.active()) { intro_seen = true; remember(); return; }
+    if (intro_seen) { intro_seen = false; remember(); return; }
 
-    const pressed = key => pad[key] && !previous[key];
+    // The common menu (js/socle.js) handles the gamepad on its own, Start included, over every screen.
+    if (window.Salle.isOpen()) { remember(); return; }
+
+    // A press counts when any pad has just pressed the button; a button another pad holds hides nothing.
+    const pressed = key => pads.some(p => p[key] && !(previous.get(p.id) || {})[key]);
+    const held = key => pads.some(p => p[key]);
+    const scroll = (pads.map(p => p.scroll).find(v => v) || 0);
 
     if (pressed('select')) {
       if (game.state === 'playing' || game.state === 'paused') game.toggleHeadquarters();
       else if (game.state !== 'versus') toggle_fullscreen();
-    }
-    // Start opens the common menu (js/socle.js), except over a game window where it closes it.
-    if (pressed('start') && game.openWindow()) {
-      document.getElementById(BACK_BUTTONS[game.openWindow()]).click();
-      previous = pad;
-      return;
     }
 
     const screen = game.state === 'playing' || game.state === 'versus' ? null : visible_screen();
     if (!screen) {
       if (last_screen) paint([]);
       last_screen = '';
-      previous = pad;
+      remember();
       return;
     }
 
@@ -133,7 +133,7 @@
     const reading = screen.id === 'screen-codex';
     const body = screen.querySelector('.modal-body');
     if (body) {
-      const move = pad.scroll || (reading ? (pad.down ? 1 : 0) - (pad.up ? 1 : 0) : 0);
+      const move = scroll || (reading ? (held('down') ? 1 : 0) - (held('up') ? 1 : 0) : 0);
       if (move) body.scrollTop += move * 14;
     }
     const step = ((!reading && pressed('down')) || (!adjustable && pressed('right'))) ? 1
@@ -153,7 +153,7 @@
     } else if (pressed('back') && BACK_BUTTONS[screen.id]) {
       document.getElementById(BACK_BUTTONS[screen.id]).click();
     }
-    previous = pad;
+    remember();
   }
 
   requestAnimationFrame(poll);

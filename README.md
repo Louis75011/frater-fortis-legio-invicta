@@ -8,6 +8,7 @@ Run-and-gun 2D rétro inspiré de Broforce, dans une légion romaine d'arcade. D
 
 - 5 niveaux et une arène de survie, tous en accès libre.
 - Libérer les frères d'armes en cage donne une vie et change de héros.
+- Les drapeaux (points de contrôle) fixent le point de retour. À deux, si un frère est tombé à court de vies, le survivant qui touche un drapeau le ramène au combat, avec le dernier héros qu'il jouait et une vie. Un drapeau ne ramène qu'une fois : s'il est touché alors que le frère est debout, il garde son rappel pour plus tard. Seul, il n'y a personne à rappeler.
 - Position baissée pour esquiver les tirs hauts et les lasers.
 - Extraction finale en hélicoptère : quelques secondes de pilotage avant le décollage, par chacun des survivants.
 - Trois difficultés : Facile (4 vies, moins d'ennemis), Normal (3 vies), Difficile (2 vies, plus d'ennemis). Appliquées au lancement d'une mission.
@@ -51,12 +52,12 @@ Guillaumus, Florianus, Emilius, Luigus, Super Marius, Ludovicus, Maximus et Sene
 | Tirer | F | K | X, RB, RT | Tir |
 | Mêlée | G | L | B, LB | épées |
 | Spécial | H | M | Y, LT | Spé |
-| Pause et réglages | Échap | Échap | Start | bouton Pause |
+| Pause et réglages | Échap | Échap | Start (n'importe quelle manette, sur tous les écrans) | bouton ⏸ en haut à gauche |
 | Quartier général | Tab | Tab | Select | bouton Légion |
 | Couper le son | M (hors coop en mission) | | menu Pause | bouton Son |
 | Plein écran | menu Pause | | Select hors mission | bouton |
 
-En arène versus, les touches sont les mêmes ; la manette 1 est celle du joueur 1, la manette 2 celle du joueur 2.
+En coop et en arène versus, les touches sont les mêmes ; la première manette branchée est celle du joueur 1, la seconde celle du joueur 2. À un seul joueur, toutes les manettes jouent le héros. Dans les menus (titre, carte, choix du frère, réglages, codex, pause), n'importe quelle manette pilote : croix, A pour valider, B pour revenir.
 
 Les réglages proposent les dispositions AZERTY, QWERTY et solo aux flèches. À la manette, les menus se parcourent à la croix, A valide, B revient ; dans le Codex, haut et bas font défiler.
 
@@ -89,8 +90,17 @@ js/socle.js           menu Pause commun à la salle de jeux (ne pas modifier ici
 js/records.js         records des missions et des arènes
 js/guide.js           bulles « Comment jouer » de chaque genre de partie
 js/versus.js          arènes versus : cartes, règles, IA
-js/extras.js          plein écran, version, hors ligne, menus à la manette
+js/extras.js          plein écran, version, hors ligne, menus à la manette (toutes les manettes)
+js/intro.js           écrans d'ouverture communs (FloMilio, Waitoz), au lancement seulement
+outils/controle.mjs   contrôles automatiques (saut contre un mur, drapeau, deux manettes, intro, bouton pause)
 sw.js, manifest.webmanifest, icons/
+```
+
+## Contrôler
+
+```
+node outils/controle.mjs        # navigateur invisible et muet (Playwright), zéro erreur de console attendue
+node outils/controle.mjs --only=1   # une seule série (1 à 5)
 ```
 
 ## Mettre à jour

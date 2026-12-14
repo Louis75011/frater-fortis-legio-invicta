@@ -105,7 +105,7 @@
     const coop = game.players.length > 1;
     const who = coop ? 'both' : 'p1';
     const heroes = () => around(game, game.players, 46);
-    const panel = () => onCanvas(game, 12, game.hudTop, 260, 32);
+    const panel = () => onCanvas(game, game.hudLeft, game.hudTop, 260, 32);
     const cards = () => {
       const card = game.hudCards();
       return onCanvas(game, 12, card.y, game.players.length * (card.w + 10) - 10, card.h);
@@ -123,7 +123,7 @@
     }
 
     let life = 'Gardez le spécial pour les gros dangers.';
-    if (coop) life = 'Si un frère est tombé, la prochaine cage ouverte le ramène.';
+    if (coop) life = 'Si un frère est tombé, la prochaine cage ouverte ou le prochain drapeau touché le ramène.';
     else if (game.checkpoints.length) life = 'Vous repartez du dernier étendard levé.';
 
     return [
@@ -224,7 +224,7 @@
       {
         title: 'La pause',
         text: `${pause} : commandes, difficulté et sons. ${replay ? 'L’aide à l’écran reviendra à votre prochaine partie.' : 'Chaque mode a son aide à la première partie.'}`,
-        at: '#btn-pause-quick'
+        at: '.sj-fab'
       }
     ];
   }

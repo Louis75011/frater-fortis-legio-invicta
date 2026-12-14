@@ -122,7 +122,8 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 16px;
+    /* the top-left corner is kept for the common pause button */
+    padding: 54px 16px 16px;
     background: radial-gradient(circle at center, rgba(15, 42, 107, 0.74) 0%, rgba(5, 11, 26, 0.93) 100%);
     overflow-y: auto;
   }
@@ -279,7 +280,7 @@
     border-radius: 12px;
     width: 100%;
     max-width: 940px;
-    max-height: 88vh;
+    max-height: min(88vh, calc(100vh - 76px));
     display: flex;
     flex-direction: column;
     box-shadow: 0 14px 40px rgba(0,0,0,0.85);
@@ -630,7 +631,6 @@
     <button id="btn-fullscreen" class="chip-btn" title="Plein écran">⛶<span class="lbl"> Plein écran</span></button>
     <button id="btn-mute-toggle" class="chip-btn" title="Couper/Activer le son (M)">🔊<span class="lbl"> Son: ON</span></button>
     <button id="btn-hq" class="chip-btn hidden" title="Quartier général : codex, recommencer, carte (Tab)">📜<span class="lbl"> Légion</span></button>
-    <button id="btn-pause-quick" class="chip-btn" title="Pause et réglages (Échap)">⏸️<span class="lbl"> Pause</span></button>
   </div>
 
   <!-- TITLE SCREEN -->
@@ -681,7 +681,7 @@
     <div class="controls-hint-bar">
       <div><strong>J1 (Guillaumus):</strong> ZQSD • Baisser <strong>S</strong> • Tir <strong>F</strong> • Mêlée <strong>G</strong> • Spécial <strong>H</strong></div>
       <div><strong>J2 (Florianus):</strong> Flèches • Baisser <strong>↓</strong> • Tir <strong>K</strong> • Mêlée <strong>L</strong> • Spécial <strong>M</strong></div>
-      <div><strong>Manettes &amp; Mobile:</strong> Détection automatique ou via <em>Vue</em></div>
+      <div><strong>Manettes:</strong> 1re manette = J1, 2e = J2 (menus : n’importe laquelle) • <strong>Mobile:</strong> via <em>Vue</em></div>
       <div><strong>Versus:</strong> Défense de zone et Capture du drapeau, à deux ou contre l'IA</div>
     </div>
     <div id="app-version"></div>
@@ -909,6 +909,7 @@
   </div>
 </div>
 
+<script src="js/intro.js"></script>
 <script src="js/socle.js"></script>
 <script src="js/records.js"></script>
 <script src="js/guide.js"></script>
@@ -1611,9 +1612,11 @@ class InputManager {
     this.endFrame();
   }
 
-  latchPads() {
+  // shared: one human plays, so every connected pad drives that one hero.
+  // Otherwise the first pad is J1 and the second is J2.
+  latchPads(shared = false) {
     for (let i = 0; i < 2; i++) {
-      const gp = this.readGamepad(i);
+      const gp = this.readGamepad(i, shared);
       const prev = this.padPrev[i] || {};
       if (gp) {
         for (const action of ['jump', 'melee', 'special']) {
@@ -1630,11 +1633,20 @@ class InputManager {
       (p.buttons.some(b => b.pressed) || Math.abs(p.axes[0] || 0) > 0.5));
   }
 
-  readGamepad(padIndex) {
+  readGamepad(padIndex, shared = false) {
     if (!navigator.getGamepads) return null;
     const pads = Array.from(navigator.getGamepads()).filter(p => p && p.connected);
-    const pad = pads[padIndex];
-    if (!pad) return null;
+    const used = shared ? pads : (pads[padIndex] ? [pads[padIndex]] : []);
+    if (!used.length) return null;
+    const states = used.map(pad => this.padState(pad));
+    const merged = states[0];
+    for (const state of states.slice(1)) {
+      for (const key of Object.keys(merged)) merged[key] = merged[key] || state[key];
+    }
+    return merged;
+  }
+
+  padState(pad) {
     const ax0 = pad.axes[0] || 0;
     const ax1 = pad.axes[1] || 0;
     const b = pad.buttons;
@@ -1701,7 +1713,7 @@ class InputManager {
       out.special = !!(this.justPressed['KeyM'] || this.justPressed['Semicolon'] || this.justPressed['Numpad3']);
     }
 
-    const gp = this.readGamepad(playerIndex);
+    const gp = this.readGamepad(playerIndex, !isTwoPlayer);
     if (gp) {
       if (gp.left) out.left = true;
       if (gp.right) out.right = true;
@@ -2869,18 +2881,47 @@ class Checkpoint {
     this.x = x;
     this.y = y;
     this.active = false;
+    this.recalled = false;   // the flag brings back one fallen partner, once
   }
 
   update(game) {
-    if (this.active) return;
+    if (this.active && this.recalled) return;
     for (const p of game.players) {
-      if (!p.dead && Math.abs(p.x - this.x) < 26 && Math.abs(p.y - this.y) < 36) {
+      if (p.dead || Math.abs(p.x - this.x) >= 26 || Math.abs(p.y - this.y) >= 36) continue;
+      if (!this.active) {
         this.active = true;
         game.spawnPoint = { x: this.x, y: this.y - 4 };
         game.sound.sfxCheckpoint();
         game.floatingTexts.push(new FloatingText(this.x, this.y - 42, 'SIGNUM CAPTUM!', '#F3AF21'));
       }
+      // A partner who ran out of lives comes back, as the hero last played, when a survivor touches the flag.
+      // Coop only: alone there is nobody to recall. If the partner is still standing, the flag keeps its charge.
+      const fallen = game.players.find(q => q.dead && !q.inHeli);
+      if (fallen && !this.recalled) this.recall(game, fallen);
     }
+  }
+
+  recall(game, fallen) {
+    this.recalled = true;
+    fallen.dead = false;
+    fallen.lives = 1;
+    fallen.x = this.x;
+    fallen.y = this.y - 4;
+    fallen.vx = 0;
+    fallen.vy = 0;
+    fallen.isCrouching = false;
+    fallen.h = 30;
+    fallen.invuln = 2.5;
+    fallen.specialAmmo = 3;
+    game.sound.sfxRescue();
+    game.addShake(4);
+    game.spawnDebris(this.x, this.y - 20, '#F3AF21', 14);
+    for (let i = 0; i < 16; i++) {
+      const angle = (i / 16) * Math.PI * 2;
+      game.particles.push(new Particle(this.x, this.y - 18, Math.cos(angle) * 90, Math.sin(angle) * 90 - 40, 3, i % 2 ? '#FFF3C4' : '#4ADE80', 0.7, 120));
+    }
+    game.floatingTexts.push(new FloatingText(this.x, this.y - 58, `${fallen.hero.name} REVIENT !`, '#4ADE80'));
+    game.showBanner(`Le drapeau ramène ${fallen.hero.name} (J${fallen.index + 1}) au combat !`, 3);
   }
 
   render(ctx) {
@@ -3034,9 +3075,12 @@ class Player {
   }
 
   canStandUp(map) {
+    // Same narrowed box as the floor and ceiling tests in moveAndCollide: a wall merely touched
+    // (x + halfW sits exactly on its edge, or a hair inside it after rounding) is not above the head.
+    // Without it, a hero pressed against a tall wall on the right could neither jump nor stand up.
     const halfW = this.w * 0.45;
-    const cLeft = Math.floor((this.x - halfW) / TILE_SIZE);
-    const cRight = Math.floor((this.x + halfW) / TILE_SIZE);
+    const cLeft = Math.floor((this.x - halfW + 0.5) / TILE_SIZE);
+    const cRight = Math.floor((this.x + halfW - 0.5) / TILE_SIZE);
     const rHead = Math.floor((this.y - 29) / TILE_SIZE);
     return !map.isSolid(cLeft, rHead) && !map.isSolid(cRight, rHead);
   }
@@ -4194,6 +4238,7 @@ class Game {
     this.timers = [];          // delayed actions in game time: frozen by pause, dropped with the level
     this.banner = null;
     this.hudTop = 10;
+    this.hudLeft = 54;         // the top-left corner belongs to the common pause button (js/socle.js)
     this.difficulty = 'normal';
     this.rules = DIFFICULTY_RULES.normal;
     this.missionDifficulty = 'normal';
@@ -4274,7 +4319,7 @@ class Game {
     document.getElementById('btn-hq').classList.toggle('hidden', this.state !== 'playing' && this.state !== 'paused');
     // The canvas HUD moves below the quick bar when both would share the top line.
     const bar = document.getElementById('quick-bar').getBoundingClientRect();
-    this.hudTop = bar.left < 280 ? Math.round(bar.bottom + 6) : 10;
+    this.hudTop = bar.left < this.hudLeft + 272 ? Math.round(bar.bottom + 6) : 10;
   }
 
   initCommonMenu() {
@@ -4295,7 +4340,8 @@ class Game {
         ['Quartier général', 'Tab', 'Select'],
         ['Couper le son', 'M (hors coop en mission)', 'Menu Pause'],
         ['Pause', 'Échap', 'Start'],
-        ['Arènes versus', 'Mêmes touches', 'Manette 1 : J1, manette 2 : J2'],
+        ['Deux manettes', 'Sans objet', 'Manette 1 : J1, manette 2 : J2 (à un joueur, toutes jouent J1)'],
+        ['Menus', 'Souris, Entrée, Échap', 'Croix, A, B sur n’importe quelle manette'],
         ['Difficulté', 'Vies, ennemis, IA', 'Dès la mission ou le match suivant']
       ],
       onPause: () => this.input.clear(),
@@ -4306,9 +4352,9 @@ class Game {
       saveKeys: [SETTINGS_KEY, 'frater_fortis_versus'],
       records: () => window.FraterRecords.rows(),
       guide: () => window.FraterGuide.steps(this),
+      // Escape closes a game window first; Start always opens the common Pause menu, over any screen.
       canOpenByKey: () => !this.openWindow(),
-      canOpenByPad: () => !this.openWindow(),
-      button: false
+      button: { top: '8px', left: '8px' }
     });
   }
 
@@ -4500,7 +4546,6 @@ class Game {
       e.currentTarget.blur();
     };
 
-    document.getElementById('btn-pause-quick').onclick = () => window.Salle.open();
     document.getElementById('btn-hq').onclick = (e) => {
       this.toggleHeadquarters();
       e.currentTarget.blur();
@@ -4991,6 +5036,15 @@ class Game {
     return [left, 12 * TILE_SIZE, 32 * TILE_SIZE, right].sort((a, b) => gap(b) - gap(a))[0];
   }
 
+  // One human on the pads (solo, or a single human in a versus match): every pad plays that hero.
+  padsShared() {
+    if (this.state === 'versus' || this.state === 'versus_over') {
+      const humans = this.versus && this.versus.fighters ? this.versus.fighters.filter(f => f.control !== 'ai').length : 0;
+      return humans < 2;
+    }
+    return !this.twoPlayer;
+  }
+
   update(dt) {
     this.input.updateGamepadCount();
     if (this.input.padActive()) this.input.lastDevice = 'pad';
@@ -5000,7 +5054,7 @@ class Game {
       this.input.endFrame();
       return;
     }
-    this.input.latchPads();
+    this.input.latchPads(this.padsShared());
 
     if (this.state === 'versus' || this.state === 'versus_over') {
       this.versus.update(dt);
@@ -5096,17 +5150,17 @@ class Game {
     const top = this.hudTop;
     const touch = this.input.shouldShowMobileHUD();
     ctx.fillStyle = 'rgba(9, 24, 59, 0.85)';
-    ctx.fillRect(12, top, 260, 32);
+    ctx.fillRect(this.hudLeft, top, 260, 32);
     ctx.strokeStyle = '#F3AF21';
     ctx.lineWidth = 2;
-    ctx.strokeRect(12, top, 260, 32);
+    ctx.strokeRect(this.hudLeft, top, 260, 32);
     ctx.fillStyle = '#F3AF21';
     ctx.font = 'bold 12px sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText(`NIV. ${lvl.code}: ${lvl.title}`, 22, top + 14);
+    ctx.fillText(`NIV. ${lvl.code}: ${lvl.title}`, this.hudLeft + 10, top + 14);
     ctx.fillStyle = '#ECE6D8';
     ctx.font = '11px sans-serif';
-    ctx.fillText(`Kills: ${this.kills}  •  Cages: ${this.rescuedCount}  •  ${this.missionTime.toFixed(0)}s`, 22, top + 27);
+    ctx.fillText(`Kills: ${this.kills}  •  Cages: ${this.rescuedCount}  •  ${this.missionTime.toFixed(0)}s`, this.hudLeft + 10, top + 27);
 
     const { w: cardW, h: cardH, y: cy } = this.hudCards();
     this.players.forEach((p, idx) => {
