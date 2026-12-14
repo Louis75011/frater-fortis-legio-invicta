@@ -241,6 +241,8 @@
         if (shot.team !== this.team && Math.abs(shot.x - reachX) < 24 && Math.abs(shot.y - reachY) < 24) {
           shot.team = this.team;
           shot.world = world;
+          // A shot that travels mostly up or down is sent back along its own line.
+          if (Math.abs(shot.vy) > Math.abs(shot.vx)) shot.vy = -shot.vy * 1.4;
           shot.vx = -shot.vx * 1.4;
           shot.hitSet.clear();
           this.match.say(shot.x, shot.y - 10, 'DEFLEXIO!', '#38BDF8');
@@ -321,7 +323,8 @@
       ctx.ellipse(x, y, 15, 4.5, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.globalAlpha = 1;
-      PixelRenderer.drawHero(ctx, this.x, this.y, this.facing, this.heroId, this.walkPhase, this.muzzleFlash, this.meleeTimer, window.Salle.isOpen() ? 0 : this.invuln, this.isCrouching, this.starPowerTimer > 0);
+      PixelRenderer.drawHero(ctx, this.x, this.y, this.facing, this.heroId, this.walkPhase, this.muzzleFlash, this.meleeTimer, window.Salle.isOpen() ? 0 : this.invuln, this.isCrouching, this.starPowerTimer > 0, this.aimAngle);
+      this.renderSight(ctx);
 
       const top = y - (this.isCrouching ? 28 : 42);
       ctx.fillStyle = '#050B1A';
@@ -380,6 +383,21 @@
       const from = Math.floor(Math.min(this.me.x, foe.x) / TILE_SIZE);
       const to = Math.floor(Math.max(this.me.x, foe.x) / TILE_SIZE);
       for (let c = from; c <= to; c++) if (map.isSolid(c, row)) return false;
+      return true;
+    }
+
+    // Open air between the AI and a foe on another level (tiles sampled every 8 px along the line).
+    clearLine(foe) {
+      const map = this.match.game.map;
+      const x0 = this.me.x;
+      const y0 = this.me.y - 17;
+      const x1 = foe.x;
+      const y1 = foe.y - 14;
+      const steps = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 8);
+      for (let i = 1; i < steps; i++) {
+        const t = i / steps;
+        if (map.isSolid(Math.floor((x0 + (x1 - x0) * t) / TILE_SIZE), Math.floor((y0 + (y1 - y0) * t) / TILE_SIZE))) return false;
+      }
       return true;
     }
 
@@ -539,7 +557,17 @@
       const dy = foe.y - me.y;
       const range = WEAPON_RANGE[me.hero.weaponType] || 300;
       const aligned = Math.abs(dy) < 24 && Math.abs(dx) < range && !foe.invuln && this.clearShot(foe);
-      this.seen = aligned ? this.seen + dt : Math.max(0, this.seen - dt * 2);
+      // Version 1.5.0: a foe straight above or below, or on the 45 degree line, can be shot at too
+      // (never while the AI is in the middle of a jump or drop). Same reaction time and bursts as level shots.
+      let tilt = 0;
+      if (!aligned && !this.move && !foe.invuln && !me.flag && Math.abs(dy) >= 24 && this.clearLine(foe)) {
+        const ax = Math.abs(dx);
+        const ay = Math.abs(dy);
+        const down = dy > 0;
+        if (ax < 12 && ay < range && (!down || !me.onGround || me.platformUnder(this.match.game.map))) tilt = down ? 1 : -1;
+        else if (Math.abs(ax - ay) < 12 && ax < Math.min(range, 220)) tilt = down ? 1 : -1;
+      }
+      this.seen = (aligned || tilt) ? this.seen + dt : Math.max(0, this.seen - dt * 2);
 
       if (Math.abs(dx) < 34 && Math.abs(dy) < 24 && this.seen > ai.reaction && me.meleeTimer <= 0 && Math.random() < dt * 3) {
         cmd.melee = true;
@@ -551,9 +579,20 @@
       if (!aligned && me.onGround && !this.move && !me.flag && dy < -24 && dy > -90 && Math.abs(dx) < 200 && Math.random() < dt * 1.5) {
         cmd.jump = true;
       }
-      if (!aligned || this.seen < ai.reaction) return;
+      if (!(aligned || tilt) || this.seen < ai.reaction) return;
 
       const trigger = (this.clock % 1) < ai.burst;
+      if (tilt) {
+        // Straight: stand still and aim. On the diagonal: walk towards the foe while aiming (the aim follows the walk).
+        const straight = Math.abs(dx) < 12;
+        cmd.aimUp = tilt < 0;
+        cmd.aimDown = tilt > 0;
+        cmd.left = !straight && dx < 0;
+        cmd.right = !straight && dx > 0;
+        cmd.jump = false;
+        if (trigger) cmd.fire = true;
+        return;
+      }
       // A defender standing by the flag we want is dealt with first.
       const guarding = this.match.mode === 'flag' && !me.flag &&
         Math.abs(foe.x - this.match.bases[1 - me.team].x) < 220;

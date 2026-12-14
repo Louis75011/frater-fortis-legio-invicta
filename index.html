@@ -587,6 +587,12 @@
   .t-down  { bottom: 0; left: 52px; width: 52px; height: 52px; }
   .t-left  { top: 52px; left: 0; width: 52px; height: 52px; }
   .t-right { top: 52px; right: 0; width: 52px; height: 52px; }
+  /* Corners of the cross (1.5.0): walk and aim up or down at once. */
+  .t-ul { top: 0; left: 0; width: 52px; height: 52px; }
+  .t-ur { top: 0; right: 0; width: 52px; height: 52px; }
+  .t-dl { bottom: 0; left: 0; width: 52px; height: 52px; }
+  .t-dr { bottom: 0; right: 0; width: 52px; height: 52px; }
+  .t-ul, .t-ur, .t-dl, .t-dr { border-color: rgba(243, 175, 33, 0.55); background: rgba(15, 42, 107, 0.5); font-size: 15px; }
 
   .t-fire    { bottom: 12px; right: 64px; width: 64px; height: 64px; border-radius: 50%; background: rgba(200, 35, 51, 0.8); font-size: 14px; }
   .t-jump    { bottom: 68px; right: 4px; width: 58px; height: 58px; border-radius: 50%; }
@@ -679,8 +685,8 @@
     </div>
 
     <div class="controls-hint-bar">
-      <div><strong>J1 (Guillaumus):</strong> ZQSD • Baisser <strong>S</strong> • Tir <strong>F</strong> • Mêlée <strong>G</strong> • Spécial <strong>H</strong></div>
-      <div><strong>J2 (Florianus):</strong> Flèches • Baisser <strong>↓</strong> • Tir <strong>K</strong> • Mêlée <strong>L</strong> • Spécial <strong>M</strong></div>
+      <div><strong>J1 (Guillaumus):</strong> ZQSD • Baisser <strong>S</strong> • Tir <strong>F</strong> • Viser haut <strong>R</strong> / bas <strong>V</strong> • Mêlée <strong>G</strong> • Spécial <strong>H</strong></div>
+      <div><strong>J2 (Florianus):</strong> Flèches • Baisser <strong>↓</strong> • Tir <strong>K</strong> • Viser haut <strong>I</strong> / bas <strong>N</strong> • Mêlée <strong>L</strong> • Spécial <strong>M</strong></div>
       <div><strong>Manettes:</strong> 1re manette = J1, 2e = J2 (menus : n’importe laquelle) • <strong>Mobile:</strong> via <em>Vue</em></div>
       <div><strong>Versus:</strong> Défense de zone et Capture du drapeau, à deux ou contre l'IA</div>
     </div>
@@ -816,7 +822,8 @@
               <strong id="set-gamepad-info" style="color:var(--gold-bright)">Aucune détectée</strong>
             </div>
             <p style="font-size:11px; color:#A8BCE0; margin:6px 0 0 0;">
-              Manette : Stick/Croix = Bouger/Baisser • Croix/A = Saut • Carré/X = Tir • Rond/B = Mêlée • Triangle/Y = Spécial.
+              Manette : Stick/Croix = Bouger/Baisser • Croix/A = Saut • Carré/X = Tir • Rond/B = Mêlée • Triangle/Y = Spécial • Viser : stick gauche haut en marchant, ou stick droit (8 directions).
+              Clavier : viser en haut R (J1) / I (J2), en bas V (J1) / N (J2), en marchant ou à l’arrêt ; en l’air, la touche du bas vise aussi vers le bas.
             </p>
           </div>
 
@@ -895,8 +902,12 @@
   <!-- MOBILE TOUCH CONTROLS -->
   <div id="mobile-controls" class="hidden">
     <div class="touch-cluster-left">
-      <div class="t-btn t-up" data-touch="up">▲</div>
-      <div class="t-btn t-down" data-touch="down">▼</div>
+      <div class="t-btn t-ul" data-touch="ul" title="Avancer à gauche en visant en haut">↖</div>
+      <div class="t-btn t-up" data-touch="up" title="Viser en haut">▲</div>
+      <div class="t-btn t-ur" data-touch="ur" title="Avancer à droite en visant en haut">↗</div>
+      <div class="t-btn t-dl" data-touch="dl" title="Avancer à gauche en visant en bas">↙</div>
+      <div class="t-btn t-down" data-touch="down" title="Se baisser, ou viser en bas en l’air">▼</div>
+      <div class="t-btn t-dr" data-touch="dr" title="Avancer à droite en visant en bas">↘</div>
       <div class="t-btn t-left" data-touch="left">◀</div>
       <div class="t-btn t-right" data-touch="right">▶</div>
     </div>
@@ -1491,6 +1502,12 @@ const ARSENAL_CODEX = [
     desc: 'Maintenez S (J1) ou Flèche Bas (J2) pour réduire votre silhouette de moitié, esquiver les tirs hauts et lasers, ou descendre à travers les ponts (Bas + Saut).'
   },
   {
+    id: 'aim',
+    name: 'Visée haut et bas (R / V, I / N)',
+    subtitle: 'Tirer en marchant, sans vous arrêter',
+    desc: 'Maintenez R (J1) ou I (J2) pour viser en haut, V (J1) ou N (J2) pour viser en bas : en marchant, le tir part en diagonale ; à l’arrêt, à la verticale. En l’air, la touche du bas vise vers le bas. Manette : stick gauche en haut en marchant, ou stick droit (8 directions). Tactile : les coins de la croix (↖ ↗ ↙ ↘) et ▲. Au sol, un tir vers le bas part en diagonale pour ne pas creuser sous vos pieds.'
+  },
+  {
     id: 'barrel',
     name: 'Dolium Ignis (Baril Explosif)',
     subtitle: 'Réaction en Chaîne',
@@ -1523,7 +1540,8 @@ class InputManager {
   constructor() {
     this.keys = {};
     this.justPressed = {};
-    this.touchState = { left: false, right: false, up: false, down: false, jump: false, fire: false, melee: false, special: false };
+    // ul, ur, dl, dr: the four corners of the cross (walk and aim up or down in one touch).
+    this.touchState = { left: false, right: false, up: false, down: false, jump: false, fire: false, melee: false, special: false, ul: false, ur: false, dl: false, dr: false };
     this.touchJust = { jump: false, melee: false, special: false };
     this.keyPreset = 'azerty';
     this.viewMode = 'auto';
@@ -1650,11 +1668,19 @@ class InputManager {
     const ax0 = pad.axes[0] || 0;
     const ax1 = pad.axes[1] || 0;
     const b = pad.buttons;
+    // Right stick: free aim, kept only past a dead zone.
+    const rx = pad.axes[2] || 0;
+    const ry = pad.axes[3] || 0;
+    const free = Math.hypot(rx, ry) > 0.5;
     return {
       left: ax0 < -0.35 || (b[14] && b[14].pressed),
       right: ax0 > 0.35 || (b[15] && b[15].pressed),
       up: ax1 < -0.45 || (b[12] && b[12].pressed),
       down: ax1 > 0.45 || (b[13] && b[13].pressed),
+      // The left stick pushed up aims up while walking; the d-pad up stays the jump.
+      aimUp: ax1 < -0.45,
+      aimX: free ? rx : 0,
+      aimY: free ? ry : 0,
       jump: (b[0] && b[0].pressed) || (b[12] && b[12].pressed),
       fire: (b[2] && b[2].pressed) || (b[7] && b[7].pressed) || (b[5] && b[5].pressed),
       melee: (b[1] && b[1].pressed) || (b[4] && b[4].pressed),
@@ -1663,7 +1689,7 @@ class InputManager {
   }
 
   getPlayerInput(playerIndex, isTwoPlayer) {
-    const out = { left: false, right: false, up: false, down: false, jump: false, fire: false, melee: false, special: false };
+    const out = { left: false, right: false, up: false, down: false, jump: false, fire: false, melee: false, special: false, aimUp: false, aimDown: false, aimX: 0, aimY: 0 };
 
     if (playerIndex === 0) {
       if (this.keyPreset === 'solo_arrows' && !isTwoPlayer) {
@@ -1694,10 +1720,19 @@ class InputManager {
         }
       }
 
+      // Aim keys (held): R up, V down. The jump key is never an aim key, so holding it never fires upwards.
+      out.aimUp = !!this.keys['KeyR'];
+      out.aimDown = !!this.keys['KeyV'];
+
       if (this.touchState.left) out.left = true;
       if (this.touchState.right) out.right = true;
-      if (this.touchState.up) out.up = true;
+      if (this.touchState.up) { out.up = true; out.aimUp = true; }
       if (this.touchState.down) out.down = true;
+      // The corners of the touch cross: walk and aim at once.
+      if (this.touchState.ul) { out.left = true; out.aimUp = true; }
+      if (this.touchState.ur) { out.right = true; out.aimUp = true; }
+      if (this.touchState.dl) { out.left = true; out.aimDown = true; }
+      if (this.touchState.dr) { out.right = true; out.aimDown = true; }
       if (this.touchJust.jump || this.touchJust.up) out.jump = true;
       if (this.touchState.fire) out.fire = true;
       if (this.touchJust.melee) out.melee = true;
@@ -1711,6 +1746,8 @@ class InputManager {
       out.fire = !!(this.keys['KeyK'] || this.keys['Numpad1'] || this.keys['Slash']);
       out.melee = !!(this.justPressed['KeyL'] || this.justPressed['Numpad2'] || this.justPressed['Period']);
       out.special = !!(this.justPressed['KeyM'] || this.justPressed['Semicolon'] || this.justPressed['Numpad3']);
+      out.aimUp = !!(this.keys['KeyI'] || this.keys['Numpad4']);
+      out.aimDown = !!(this.keys['KeyN'] || this.keys['Numpad5']);
     }
 
     const gp = this.readGamepad(playerIndex, !isTwoPlayer);
@@ -1719,6 +1756,9 @@ class InputManager {
       if (gp.right) out.right = true;
       if (gp.up) out.up = true;
       if (gp.down) out.down = true;
+      if (gp.aimUp) out.aimUp = true;
+      out.aimX = gp.aimX || 0;
+      out.aimY = gp.aimY || 0;
       if (gp.fire) out.fire = true;
     }
     const just = this.padJust[playerIndex];
@@ -1740,7 +1780,7 @@ class InputManager {
  * 4. PIXEL ART RENDERER (Sprites Héros, Hillardum, Crux Joachimus, Boss, Hélico)
  * ============================================================================ */
 class PixelRenderer {
-  static drawHero(ctx, x, y, facing, heroId, walkPhase, muzzleFlash, meleeTimer, invulnTimer, isCrouching = false, starPower = false) {
+  static drawHero(ctx, x, y, facing, heroId, walkPhase, muzzleFlash, meleeTimer, invulnTimer, isCrouching = false, starPower = false, aimAngle = 0) {
     if (invulnTimer > 0 && !starPower && Math.floor(invulnTimer * 18) % 2 === 0) return;
 
     const h = HERO_DATA[heroId] || HERO_DATA.guillaumus;
@@ -1805,6 +1845,11 @@ class PixelRenderer {
         ctx.fillRect(3, -19, 2, 2);
       }
 
+      // The gun swings about the shoulder with the aim (angle 0: straight ahead, as before 1.5.0).
+      ctx.save();
+      ctx.translate(6, -9);
+      ctx.rotate(aimAngle);
+      ctx.translate(-6, 9);
       ctx.fillStyle = h.designStyle === 'plumber' ? '#F97316' : '#2B303A';
       ctx.fillRect(-2, -11, 18, 4);
       ctx.fillStyle = h.colors.trim;
@@ -1816,6 +1861,7 @@ class PixelRenderer {
         ctx.fillStyle = h.colors.trim;
         ctx.fillRect(18, -12, 10, 5);
       }
+      ctx.restore();
       ctx.restore();
       return;
     }
@@ -1897,8 +1943,12 @@ class PixelRenderer {
       ctx.fillRect(3, headTop + 3, 2, 2);
     }
 
-    // Weapon
+    // Weapon: it swings about the shoulder with the aim (angle 0: straight ahead, as before 1.5.0)
     const gunY = isTall ? -21 : -19;
+    ctx.save();
+    ctx.translate(6, gunY + 2);
+    ctx.rotate(aimAngle);
+    ctx.translate(-6, -(gunY + 2));
     ctx.fillStyle = '#2B303A';
     if (h.weaponType === 'shotgun' || h.weaponType === 'rocket') {
       ctx.fillRect(-2, gunY, 19, 5);
@@ -1937,6 +1987,7 @@ class PixelRenderer {
       ctx.fillStyle = h.colors.trim;
       ctx.fillRect(18, gunY - 1, 10, 6);
     }
+    ctx.restore();
 
     // Melee Gladius Slash
     if (meleeTimer > 0) {
@@ -2293,6 +2344,18 @@ class PixelRenderer {
     } else {
       if (id === 'crouch') {
         PixelRenderer.drawHero(ctx, 30, 54, 1, 'guillaumus', 0.2, 1, 0, 0, true, false);
+      } else if (id === 'aim') {
+        // The hero aiming up at 45 degrees, with its sight.
+        PixelRenderer.drawHero(ctx, 26, 56, 1, 'guillaumus', 0.2, 0, 0, 0, false, false, -Math.PI / 4);
+        ctx.strokeStyle = '#F3AF21';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(50, 12, 4, 0, Math.PI * 2);
+        ctx.moveTo(44, 12); ctx.lineTo(47, 12);
+        ctx.moveTo(53, 12); ctx.lineTo(56, 12);
+        ctx.moveTo(50, 6); ctx.lineTo(50, 9);
+        ctx.moveTo(50, 15); ctx.lineTo(50, 18);
+        ctx.stroke();
       } else if (id === 'barrel') {
         ctx.fillStyle = '#DC2626';
         ctx.fillRect(20, 16, 28, 38);
@@ -2959,6 +3022,8 @@ class Player {
     this.fireTimer = 0;
     this.muzzleFlash = 0;
     this.meleeTimer = 0;
+    this.aim = { x: 1, y: 0 };   // unit vector of the shot: forward, or tilted up or down (see updateAim)
+    this.aimAngle = 0;           // the same, in the hero's own frame (0 forward, negative up), for the sprite
     this.invuln = 1.5;
     this.starPowerTimer = 0;
     this.lives = 3;
@@ -3044,6 +3109,8 @@ class Player {
       }
     }
 
+    this.updateAim(inp, game);
+
     if (inp.fire && this.fireTimer <= 0) {
       this.fire(game);
     }
@@ -3072,6 +3139,73 @@ class Player {
         game.heli.boardPlayer(this, game);
       }
     }
+  }
+
+  /*
+   * Aim (1.5.0). The shot goes forward, or up or down, with no need to stop walking:
+   * - aim up (R, left stick up, touch ▲ or the upper corners) while walking: 45 degrees forward and up;
+   *   standing still: straight up.
+   * - aim down (V, touch lower corners): the same downwards. In the air, holding "down" aims down too.
+   *   On solid ground a straight-down shot would only dig the floor under the hero's feet, so it goes
+   *   45 degrees forward and down instead; on a one-way platform or in the air it can go straight down.
+   * - right stick: free aim, snapped to 8 directions; it turns the hero towards the side it points to.
+   * Nothing here moves the hero: jump (Z, A) and crouch (S, down) keep their meaning.
+   */
+  updateAim(inp, game) {
+    const R = Math.SQRT1_2;
+    let ax = this.facing;
+    let ay = 0;
+    const stick = Math.hypot(inp.aimX || 0, inp.aimY || 0);
+    if (stick > 0.5) {
+      const slice = Math.round(Math.atan2(inp.aimY, inp.aimX) / (Math.PI / 4));
+      const dir = { 0: [1, 0], 1: [R, R], 2: [0, 1], 3: [-R, R], 4: [-1, 0], '-4': [-1, 0], '-3': [-R, -R], '-2': [0, -1], '-1': [R, -R] }[slice];
+      ax = dir[0];
+      ay = dir[1];
+      if (ax !== 0) this.facing = ax > 0 ? 1 : -1;
+    } else {
+      let v = 0;
+      if (inp.aimUp) v -= 1;
+      if (inp.aimDown || (!this.onGround && inp.down)) v += 1;
+      if (v !== 0) {
+        const walking = !!(inp.left || inp.right);
+        if (walking || (v > 0 && this.onGround && !this.platformUnder(game.map))) {
+          ax = this.facing * R;
+          ay = v * R;
+        } else {
+          ax = 0;
+          ay = v;
+        }
+      }
+    }
+    this.aim.x = ax;
+    this.aim.y = ay;
+    this.aimAngle = Math.atan2(ay, ax * this.facing);
+  }
+
+  // True when the feet rest on a one-way platform (a shot may go straight down through it).
+  platformUnder(map) {
+    const r = Math.floor((this.y + 2) / TILE_SIZE);
+    const halfW = this.w * 0.45;
+    const cL = Math.floor((this.x - halfW + 0.5) / TILE_SIZE);
+    const cR = Math.floor((this.x + halfW - 0.5) / TILE_SIZE);
+    for (let c = cL; c <= cR; c++) if (map.isSolid(c, r)) return false;
+    for (let c = cL; c <= cR; c++) if (map.isPlatform(c, r)) return true;
+    return false;
+  }
+
+  // Velocity of a shot along the aim, plus a sideways scatter (perpendicular to the aim).
+  shotVel(speed, scatter = 0) {
+    const a = this.aim;
+    return { vx: a.x * speed - a.y * scatter, vy: a.y * speed + a.x * scatter };
+  }
+
+  // Thrown specials (grenades, bouncing fireballs): forward they keep their original arc (vx forward, vy up).
+  // Aimed up or down, the same throw leaves along the aim, fanned by i * spread radians.
+  lob(forward, up, i, spread) {
+    if (this.aim.y === 0) return { vx: this.facing * forward, vy: up };
+    const speed = Math.hypot(forward, up);
+    const angle = Math.atan2(this.aim.y, this.aim.x) + i * spread * this.facing;
+    return { vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed };
   }
 
   canStandUp(map) {
@@ -3149,20 +3283,23 @@ class Player {
     const type = this.hero.weaponType;
     game.sound.sfxShoot(type);
 
-    const gunY = this.isCrouching ? (this.y - 9) : (this.y - 17);
-    const gunX = this.x + this.facing * 14;
+    // The muzzle sits 14 px from the shoulder along the aim (forward by default, as before 1.5.0).
+    const a = this.aim;
+    const shoulderY = this.isCrouching ? (this.y - 9) : (this.y - 17);
+    const gunX = this.x + a.x * 14;
+    const gunY = shoulderY + a.y * 14;
 
-    game.particles.push(new Particle(this.x, gunY - 2, -this.facing * 45, -90, 2, '#F3AF21', 0.45, 500));
+    game.particles.push(new Particle(this.x, shoulderY - 2, -this.facing * 45, -90, 2, '#F3AF21', 0.45, 500));
 
     if (type === 'shotgun') {
-      this.vx -= this.facing * 130;
+      this.vx -= a.x * 130;
       game.addShake(4);
       for (let i = 0; i < 6; i++) {
-        const spread = (Math.random() - 0.5) * 140;
+        const v = this.shotVel(460 + Math.random() * 80, (Math.random() - 0.5) * 140);
         game.projectiles.push(new Projectile({
           x: gunX, y: gunY,
-          vx: this.facing * (460 + Math.random() * 80),
-          vy: spread,
+          vx: v.vx,
+          vy: v.vy,
           owner: 'player',
           damage: 14,
           life: 0.34,
@@ -3170,10 +3307,11 @@ class Player {
         }));
       }
     } else if (type === 'arc') {
+      const v = this.shotVel(640, (Math.random() - 0.5) * 35);
       game.projectiles.push(new Projectile({
         x: gunX, y: gunY,
-        vx: this.facing * 640,
-        vy: (Math.random() - 0.5) * 35,
+        vx: v.vx,
+        vy: v.vy,
         owner: 'player',
         damage: 24,
         piercing: true,
@@ -3184,10 +3322,11 @@ class Player {
       game.spawnDebris(gunX, gunY, '#38BDF8', 2);
     } else if (type === 'spectral') {
       for (let k = -1; k <= 1; k += 2) {
+        const v = this.shotVel(430, k * 38);
         game.projectiles.push(new Projectile({
           x: gunX, y: gunY,
-          vx: this.facing * 430,
-          vy: k * 38,
+          vx: v.vx,
+          vy: v.vy,
           owner: 'player',
           damage: 14,
           color: '#4ADE80',
@@ -3196,10 +3335,12 @@ class Player {
         }));
       }
     } else if (type === 'fireball') {
+      // A lob: forward it still drops (vy +140, gravity), tilted it leaves along the aim, a little harder when going up.
+      const v = this.shotVel(a.y < 0 ? 480 : 360);
       game.projectiles.push(new Projectile({
         x: gunX, y: gunY,
-        vx: this.facing * 360,
-        vy: 140,
+        vx: v.vx,
+        vy: v.vy + 140 * (1 - Math.abs(a.y)),
         gravity: 880,
         bounces: 4,
         owner: 'player',
@@ -3211,11 +3352,12 @@ class Player {
         life: 1.8
       }));
     } else if (type === 'rocket') {
-      this.vx -= this.facing * 95;
+      this.vx -= a.x * 95;
+      const v = this.shotVel(410);
       game.projectiles.push(new Projectile({
         x: gunX, y: gunY,
-        vx: this.facing * 410,
-        vy: 0,
+        vx: v.vx,
+        vy: v.vy,
         owner: 'player',
         damage: 65,
         explosive: true,
@@ -3226,10 +3368,11 @@ class Player {
       }));
     } else if (type === 'rail') {
       game.addShake(3);
+      const v = this.shotVel(820);
       game.projectiles.push(new Projectile({
         x: gunX, y: gunY,
-        vx: this.facing * 820,
-        vy: 0,
+        vx: v.vx,
+        vy: v.vy,
         owner: 'player',
         damage: 45,
         piercing: true,
@@ -3238,13 +3381,13 @@ class Player {
         life: 0.9
       }));
     } else {
-      const spread = (Math.random() - 0.5) * (type === 'minigun' ? 65 : 28);
+      const v = this.shotVel(560, (Math.random() - 0.5) * (type === 'minigun' ? 65 : 28));
       game.projectiles.push(new Projectile({
         x: gunX, y: gunY,
-        vx: this.facing * 560,
-        vy: spread,
-        owner: 'player',
+        vx: v.vx,
+        vy: v.vy,
         damage: type === 'minigun' ? 11 : 15,
+        owner: 'player',
         color: '#FEF08A',
         life: 0.85
       }));
@@ -3318,11 +3461,14 @@ class Player {
       game.sound.sfxShoot('spectral');
       for (let i = 0; i < 7; i++) {
         const ang = -0.8 + i * 0.26;
+        // Aimed up or down, the fan opens around the aim instead (the orbs home in anyway).
+        const tilted = this.aim.y !== 0;
+        const dir = Math.atan2(this.aim.y, this.aim.x) + (i - 3) * 0.26;
         game.projectiles.push(new Projectile({
           x: this.x + this.facing * 12,
           y: this.y - 18,
-          vx: this.facing * Math.cos(ang) * 320,
-          vy: Math.sin(ang) * 280 - 60,
+          vx: tilted ? Math.cos(dir) * 320 : this.facing * Math.cos(ang) * 320,
+          vy: tilted ? Math.sin(dir) * 280 : Math.sin(ang) * 280 - 60,
           homing: true,
           owner: 'player',
           damage: 45,
@@ -3338,11 +3484,12 @@ class Player {
       this.invuln = 5.5;
       game.sound.sfxRescue();
       for (let i = -2; i <= 2; i++) {
+        const throwV = this.lob(280 + i * 50, -220 - Math.abs(i) * 40, i, 0.2);
         game.projectiles.push(new Projectile({
           x: this.x + this.facing * 12,
           y: this.y - 20,
-          vx: this.facing * (280 + i * 50),
-          vy: -220 - Math.abs(i) * 40,
+          vx: throwV.vx,
+          vy: throwV.vy,
           gravity: 850,
           bounces: 5,
           owner: 'player',
@@ -3377,11 +3524,12 @@ class Player {
     } else if (this.heroId === 'florianus') {
       game.sound.sfxShoot('rocket');
       for (let i = -1; i <= 1; i++) {
+        const throwV = this.lob(250 + i * 55, -310 - Math.abs(i) * 40, i, 0.25);
         game.projectiles.push(new Projectile({
           x: this.x + this.facing * 12,
           y: this.y - 22,
-          vx: this.facing * (250 + i * 55),
-          vy: -310 - Math.abs(i) * 40,
+          vx: throwV.vx,
+          vy: throwV.vy,
           gravity: 780,
           owner: 'player',
           damage: 85,
@@ -3398,11 +3546,13 @@ class Player {
     } else {
       game.sound.sfxShoot('rail');
       for (let off = -12; off <= 12; off += 12) {
+        // The three bolts stay side by side across the aim.
+        const v = this.shotVel(900);
         game.projectiles.push(new Projectile({
-          x: this.x + this.facing * 16,
-          y: this.y - 18 + off,
-          vx: this.facing * 900,
-          vy: 0,
+          x: this.x + this.aim.x * 16 - this.aim.y * off * this.facing,
+          y: this.y - 18 + this.aim.y * 16 + this.aim.x * off * this.facing,
+          vx: v.vx,
+          vy: v.vy,
           owner: 'player',
           damage: 110,
           piercing: true,
@@ -3437,9 +3587,37 @@ class Player {
     }
   }
 
+  // A small sight (two ticks and a dot) 46 px out along the aim, only while the aim leaves the horizontal.
+  renderSight(ctx) {
+    if (this.aim.y === 0) return;
+    const shoulderY = this.isCrouching ? (this.y - 9) : (this.y - 17);
+    const sx = this.x + this.aim.x * 46;
+    const sy = shoulderY + this.aim.y * 46;
+    const color = this.index === 0 ? '#F3AF21' : '#38BDF8';
+    ctx.save();
+    ctx.globalAlpha = 0.85;
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(Math.round(sx), Math.round(sy), 4, 0, Math.PI * 2);
+    ctx.moveTo(Math.round(sx) - 8, Math.round(sy));
+    ctx.lineTo(Math.round(sx) - 5, Math.round(sy));
+    ctx.moveTo(Math.round(sx) + 5, Math.round(sy));
+    ctx.lineTo(Math.round(sx) + 8, Math.round(sy));
+    ctx.moveTo(Math.round(sx), Math.round(sy) - 8);
+    ctx.lineTo(Math.round(sx), Math.round(sy) - 5);
+    ctx.moveTo(Math.round(sx), Math.round(sy) + 5);
+    ctx.lineTo(Math.round(sx), Math.round(sy) + 8);
+    ctx.stroke();
+    ctx.fillRect(Math.round(sx) - 1, Math.round(sy) - 1, 2, 2);
+    ctx.restore();
+  }
+
   render(ctx) {
     if (this.dead || this.inHeli) return;
-    PixelRenderer.drawHero(ctx, this.x, this.y, this.facing, this.heroId, this.walkPhase, this.muzzleFlash, this.meleeTimer, window.Salle.isOpen() ? 0 : this.invuln, this.isCrouching, this.starPowerTimer > 0);
+    PixelRenderer.drawHero(ctx, this.x, this.y, this.facing, this.heroId, this.walkPhase, this.muzzleFlash, this.meleeTimer, window.Salle.isOpen() ? 0 : this.invuln, this.isCrouching, this.starPowerTimer > 0, this.aimAngle);
+    this.renderSight(ctx);
 
     ctx.fillStyle = this.index === 0 ? '#F3AF21' : '#38BDF8';
     ctx.font = 'bold 9px sans-serif';
@@ -4334,6 +4512,8 @@ class Game {
         ['Bouger', 'J1 : Q D / J2 : flèches', 'Stick, croix'],
         ['Sauter', 'Z / ↑', 'A, croix haut'],
         ['Se baisser', 'S / ↓', 'Stick ou croix bas'],
+        ['Viser en haut', 'R / I (maintenu, en marchant ou non)', 'Stick gauche haut en marchant, stick droit'],
+        ['Viser en bas', 'V / N, ou la touche du bas en l’air', 'Stick droit, ou stick gauche bas en l’air'],
         ['Tirer', 'F / K', 'X, RB, RT'],
         ['Mêlée', 'G / L', 'B, LB'],
         ['Spécial', 'H / M', 'Y, LT'],

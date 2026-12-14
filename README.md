@@ -9,6 +9,7 @@ Run-and-gun 2D rétro inspiré de Broforce, dans une légion romaine d'arcade. D
 - 5 niveaux et une arène de survie, tous en accès libre.
 - Libérer les frères d'armes en cage donne une vie et change de héros.
 - Les drapeaux (points de contrôle) fixent le point de retour. À deux, si un frère est tombé à court de vies, le survivant qui touche un drapeau le ramène au combat, avec le dernier héros qu'il jouait et une vie. Un drapeau ne ramène qu'une fois : s'il est touché alors que le frère est debout, il garde son rappel pour plus tard. Seul, il n'y a personne à rappeler.
+- Visée haut et bas en marchant (1.5.0) : le tir part en diagonale ou à la verticale sans que le héros s'arrête (voir « Viser en haut et en bas »).
 - Position baissée pour esquiver les tirs hauts et les lasers.
 - Extraction finale en hélicoptère : quelques secondes de pilotage avant le décollage, par chacun des survivants.
 - Trois difficultés : Facile (4 vies, moins d'ennemis), Normal (3 vies), Difficile (2 vies, plus d'ennemis). Appliquées au lancement d'une mission.
@@ -49,6 +50,8 @@ Guillaumus, Florianus, Emilius, Luigus, Super Marius, Ludovicus, Maximus et Sene
 | Bouger | Q D | flèches | stick, croix | ◀ ▶ |
 | Sauter | Z | ↑ | A, croix haut | Saut |
 | Se baisser | S | ↓ | stick ou croix bas | ▼ |
+| Viser en haut (maintenu) | R | I | stick gauche haut en marchant, ou stick droit | ▲ et coins ↖ ↗ |
+| Viser en bas (maintenu) | V | N | stick droit ; en l'air, stick gauche bas | coins ↙ ↘ ; en l'air, ▼ |
 | Tirer | F | K | X, RB, RT | Tir |
 | Mêlée | G | L | B, LB | épées |
 | Spécial | H | M | Y, LT | Spé |
@@ -59,7 +62,23 @@ Guillaumus, Florianus, Emilius, Luigus, Super Marius, Ludovicus, Maximus et Sene
 
 En coop et en arène versus, les touches sont les mêmes ; la première manette branchée est celle du joueur 1, la seconde celle du joueur 2. À un seul joueur, toutes les manettes jouent le héros. Dans les menus (titre, carte, choix du frère, réglages, codex, pause), n'importe quelle manette pilote : croix, A pour valider, B pour revenir.
 
+Pavé numérique du joueur 2 : 1 tir, 2 mêlée, 3 spécial, 0 saut, 4 viser en haut, 5 viser en bas.
+
 Les réglages proposent les dispositions AZERTY, QWERTY et solo aux flèches. À la manette, les menus se parcourent à la croix, A valide, B revient ; dans le Codex, haut et bas font défiler.
+
+## Viser en haut et en bas (1.5.0)
+
+Demande des joueurs : tirer vers le haut et vers le bas sans s'arrêter. Le saut reste sur Z, ↑ et A, et se baisser sur S, ↓ et la croix bas : aucune touche de visée n'est une touche de saut.
+
+- **En marchant**, la visée haut ou bas donne un tir à 45 degrés vers l'avant. **À l'arrêt**, elle donne un tir droit vers le haut ou vers le bas. Sans visée, le tir part à plat comme avant.
+- **Au sol, sur un sol plein**, un tir vers le bas part toujours en diagonale (un tir droit ne ferait que creuser sous les pieds). Il part droit vers le bas en l'air ou sur une plateforme traversable. Un tir en diagonale vers le bas peut entamer le sol devant soi : le décor reste destructible.
+- **En l'air**, maintenir la touche du bas (S, ↓, ▼, stick bas) vise vers le bas ; au sol elle fait toujours se baisser.
+- **Manette** : le stick droit vise librement, par 8 directions (au-delà d'une zone morte), et retourne le héros du côté visé ; le stick gauche poussé vers le haut vise en haut pendant la marche. La croix haut reste le saut.
+- **Tactile** : la croix a huit boutons. Les coins ↖ ↗ font avancer en visant en haut, ↙ ↘ en visant en bas ; ▲ vise droit en haut.
+- **Armes** : toutes suivent la visée (la dispersion se fait de part et d'autre de la visée). Les spéciaux lancés (Ignis Sacer de Florianus, Stella Invicta de Super Marius), les orbes de Luigus et la volée de Seneca suivent aussi la visée. Les frappes venues du ciel (Tempestas Caeli, Pluvia Ferri) et l'onde de choc de Maximus gardent leur géométrie. Le recul du fusil à pompe et du lance-roquettes ne pousse que sur l'axe horizontal.
+- **Repère** : le bras et l'arme du héros suivent la visée, et un petit viseur apparaît à 46 px quand le tir quitte l'horizontale.
+- **IA des arènes versus** : elle vise en haut ou en bas quand un adversaire est droit au-dessus, au-dessous ou sur la diagonale à 45 degrés avec ligne dégagée, avec les mêmes temps de réaction et salves qu'à plat. Un tir vertical renvoyé par la mêlée repart en sens inverse.
+- **Équilibre** : aucun ennemi de la campagne n'a été modifié (mêmes tirs, mêmes points de vie, même cadence), et la cadence des armes est inchangée. Les boucliers des Scutarii ne bloquent que les tirs de face : un tir droit venu d'en haut ou d'en bas les contourne.
 
 ## Pause et quartier général
 
@@ -93,6 +112,7 @@ js/versus.js          arènes versus : cartes, règles, IA
 js/extras.js          plein écran, version, hors ligne, menus à la manette (toutes les manettes)
 js/intro.js           écrans d'ouverture communs (FloMilio, Waitoz), au lancement seulement
 outils/controle.mjs   contrôles automatiques (saut contre un mur, drapeau, deux manettes, intro, bouton pause)
+outils/controle_visee.mjs   contrôles de la visée haut et bas (clavier, manette, tactile, armes, ennemis touchés, IA, écrans)
 sw.js, manifest.webmanifest, icons/
 ```
 
@@ -101,6 +121,7 @@ sw.js, manifest.webmanifest, icons/
 ```
 node outils/controle.mjs        # navigateur invisible et muet (Playwright), zéro erreur de console attendue
 node outils/controle.mjs --only=1   # une seule série (1 à 5)
+node outils/controle_visee.mjs  # la visée haut et bas ; --only=n pour une série (1 à 6)
 ```
 
 ## Mettre à jour

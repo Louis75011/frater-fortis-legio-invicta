@@ -5,6 +5,9 @@
 
   const PAD_MOVE = 'Stick ou croix pour avancer, A pour sauter.';
   const TOUCH_MOVE = '◀ ▶ pour avancer, SAUT pour sauter.';
+  // Aiming (1.5.0): the same words on every screen of the guide.
+  const PAD_AIM = 'Visez en haut avec le stick gauche tout en marchant, ou librement avec le stick droit.';
+  const TOUCH_AIM = 'Les coins de la croix (↖ ↗ ↙ ↘) font avancer en visant en haut ou en bas, ▲ vise en haut.';
 
   const padCount = () => (navigator.getGamepads
     ? Array.from(navigator.getGamepads()).filter(p => p && p.connected).length : 0);
@@ -41,8 +44,8 @@
 
   /* ----- Controls, named for the device in use. who: 'p1' | 'p2' | 'both' ----- */
   function keys(game, player, alone) {
-    if (player === 'p2') return { move: '← →', jump: '↑', down: '↓', fire: 'K', melee: 'L', special: 'M' };
-    const attack = { fire: 'F', melee: 'G', special: 'H' };
+    if (player === 'p2') return { move: '← →', jump: '↑', down: '↓', fire: 'K', melee: 'L', special: 'M', aimUp: 'I', aimDown: 'N' };
+    const attack = { fire: 'F', melee: 'G', special: 'H', aimUp: 'R', aimDown: 'V' };
     const preset = game.input.keyPreset;
     if (preset === 'solo_arrows' && alone) return { move: '← →', jump: '↑', down: '↓', ...attack };
     return preset === 'qwerty'
@@ -83,17 +86,17 @@
     if (who === 'both') {
       const dev = device(game);
       const one = keys(game, 'p1', false);
-      if (dev === 'pad' && padCount() > 1) return 'X pour tirer, B au corps à corps, Y pour le spécial.';
-      const first = dev === 'pad' ? 'J1 : X tire, B frappe, Y spécial.'
-        : dev === 'touch' ? 'J1 : TIR, ⚔️ et ⚡SPÉ.'
-          : `J1 : ${one.fire} tire, ${one.melee} frappe, ${one.special} spécial.`;
-      return `${first} J2 : K, L et M.`;
+      if (dev === 'pad' && padCount() > 1) return 'X pour tirer, B au corps à corps, Y pour le spécial. Stick droit pour viser en haut ou en bas.';
+      const first = dev === 'pad' ? 'J1 : X tire, B frappe, Y spécial, stick droit pour viser.'
+        : dev === 'touch' ? 'J1 : TIR, ⚔️ et ⚡SPÉ, coins de la croix pour viser.'
+          : `J1 : ${one.fire} tire, ${one.melee} frappe, ${one.special} spécial, ${one.aimUp} et ${one.aimDown} visent en haut et en bas.`;
+      return `${first} J2 : K, L et M, I et N pour viser.`;
     }
     const dev = single(game, who);
-    if (dev === 'pad') return 'X pour tirer, B au corps à corps, Y pour le spécial.';
-    if (dev === 'touch') return 'TIR pour tirer, ⚔️ au corps à corps, ⚡SPÉ pour le spécial.';
+    if (dev === 'pad') return `X pour tirer, B au corps à corps, Y pour le spécial. ${PAD_AIM}`;
+    if (dev === 'touch') return `TIR pour tirer, ⚔️ au corps à corps, ⚡SPÉ pour le spécial. ${TOUCH_AIM}`;
     const k = keys(game, who, true);
-    return `${k.fire} pour tirer, ${k.melee} au corps à corps, ${k.special} pour le spécial.`;
+    return `${k.fire} pour tirer, ${k.melee} au corps à corps, ${k.special} pour le spécial. Maintenez ${k.aimUp} pour viser en haut, ${k.aimDown} en bas : en marchant le tir part en diagonale.`;
   }
 
   // On a phone the controls bubbles point at the buttons, otherwise at the heroes.

@@ -1,6 +1,6 @@
 // Frater Fortis : Legio Invicta.
 // Network first, cache as a fallback: the latest online version always wins.
-const VERSION = 'frater-fortis-1.4.0';
+const VERSION = 'frater-fortis-1.5.0';
 // 'broforce-' caches come from the former name of the game.
 const PREFIXES = ['frater-fortis-', 'broforce-'];
 const FILES = ['./', 'index.html', 'js/intro.js', 'js/socle.js', 'js/records.js', 'js/guide.js', 'js/versus.js', 'js/extras.js', 'manifest.webmanifest', 'icons/icon.svg'];
