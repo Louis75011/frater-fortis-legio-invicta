@@ -924,6 +924,7 @@
 <script src="js/socle.js"></script>
 <script src="js/records.js"></script>
 <script src="js/guide.js"></script>
+  <script src="js/recit.js"></script>
 <script>
 /**
  * ============================================================================
@@ -4479,7 +4480,9 @@ class Game {
 
   // Bubbles of the current kind of play, once per device.
   showFirstGuide() {
-    window.Salle.firstGuide(window.FraterGuide.kind(this), window.FraterGuide.steps(this));
+    const bubbles = () => window.Salle.firstGuide(window.FraterGuide.kind(this), window.FraterGuide.steps(this));
+    if (this.state !== 'playing' || this.isArena) { bubbles(); return; }
+    window.Salle.firstGuide('recit', window.FraterRecit.intro).then(bubbles);
   }
 
   snapCamera() {
@@ -5161,6 +5164,8 @@ class Game {
     ` + this.recordLine(true);
     document.getElementById('btn-next-level').style.display = this.selectedLevel < CAMPAIGN_LEVELS.length - 1 ? 'flex' : 'none';
     this.showScreen('screen-result');
+    // The fifth level closes the campaign (the arena comes after it in the list).
+    if (this.selectedLevel === 4) setTimeout(() => { if (this.state === 'victory') window.Salle.guide(window.FraterRecit.fin); }, 1200);
   }
 
   triggerGameOver() {

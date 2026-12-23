@@ -108,7 +108,7 @@ if (wanted(1)) {
 }
 
 /* ------------------------------------------------------------------ helpers for the pad, flag and layout checks */
-const GUIDE = JSON.stringify({ campaign: 1, coop: 1, survival: 1, zone: 1, flag: 1, main: 1 });
+const GUIDE = JSON.stringify({ recit: 1, campaign: 1, coop: 1, survival: 1, zone: 1, flag: 1, main: 1 });
 const PAD_INIT = (guide) => {
   localStorage.setItem('salle_guide_frater-fortis-legio-invicta', guide);
   const mk = (i) => ({ id: 'Xbox 360 Controller (STANDARD GAMEPAD)', index: i, connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) });
