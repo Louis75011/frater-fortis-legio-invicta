@@ -6,7 +6,8 @@ Run-and-gun 2D rétro inspiré de Broforce, dans une légion romaine d'arcade. D
 
 ## Principe
 
-- 5 niveaux et une arène de survie, tous en accès libre.
+- 9 niveaux et une arène de survie, tous en accès libre.
+- Depuis la 1.7.0, quatre provinces après le niveau V : la mer (VI), les Alpes (VII), la ville assiégée (VIII) et les catacombes (IX), chacune avec son boss. Dans chacune, une cage retient un héros de la Chrétienté (Don Juan d’Autriche, Roland, Jeanne d’Arc, saint Georges) qui donne deux spéciaux de plus.
 - Libérer les frères d'armes en cage donne une vie et change de héros.
 - Les drapeaux (points de contrôle) fixent le point de retour. À deux, si un frère est tombé à court de vies, le survivant qui touche un drapeau le ramène au combat, avec le dernier héros qu'il jouait et une vie. Un drapeau ne ramène qu'une fois : s'il est touché alors que le frère est debout, il garde son rappel pour plus tard. Seul, il n'y a personne à rappeler.
 - Visée haut et bas en marchant (1.5.0) : le tir part en diagonale ou à la verticale sans que le héros s'arrête (voir « Viser en haut et en bas »).
@@ -42,6 +43,7 @@ Guillaumus, Florianus, Emilius, Luigus, Super Marius, Ludovicus, Maximus et Sene
 - Miles Gregarius, Funditor Ignis, Venator Umbrae, Pyrophorus, drones Vespula, Scutarius Ferreus, Praetorianus.
 - Centurio Ferreus, Centurio Vipera, Ignis Colossus, Machina Belli.
 - Kassandrum la Timp, en boss direct au niveau V.
+- Leviathan (VI), Gigas Alpium (VII), Turris Ambulans (VIII), Draco Subterraneus (IX).
 
 ## Commandes
 
@@ -108,6 +110,7 @@ index.html            le jeu complet (HTML, CSS, JavaScript)
 js/socle.js           menu Pause commun à la salle de jeux (ne pas modifier ici)
 js/records.js         records des missions et des arènes
 js/guide.js           bulles « Comment jouer » de chaque genre de partie
+js/provinces.js       niveaux VI à IX, leurs boss, dangers et décors
 js/versus.js          arènes versus : cartes, règles, IA
 js/extras.js          plein écran, version, hors ligne, menus à la manette (toutes les manettes)
 js/intro.js           écrans d'ouverture communs (FloMilio, Waitoz), au lancement seulement

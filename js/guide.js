@@ -118,7 +118,9 @@
     if (game.isArena) {
       goal = { title: 'Arène de survie', text: 'Repoussez 4 vagues d’ennemis. La dernière abattue, la victoire est à vous.' };
     } else {
-      const foe = game.selectedLevel === 4 ? 'Abattez Kassandrum la Timp.' : 'Filez vers la droite et abattez le boss.';
+      const foe = game.selectedLevel === 4 ? 'Abattez Kassandrum la Timp.'
+        : game.selectedLevel === 6 ? 'Sautez de galère en galère, sans tomber à l’eau, et abattez le boss.'
+          : 'Filez vers la droite et abattez le boss.';
       goal = {
         title: 'Votre mission',
         text: `${foe} ${coop ? 'Puis tous les survivants montent' : 'Puis montez'} à l’échelle de l’hélicoptère.`

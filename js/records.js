@@ -73,6 +73,8 @@
     return [
       ['Temps I · II · III (' + name + ')', [0, 1, 2].map(time).join(' · ')],
       ['Temps IV · V (' + name + ')', [3, 4].map(time).join(' · ')],
+      ['Temps VI · VII (' + name + ')', [6, 7].map(time).join(' · ')],
+      ['Temps VIII · IX (' + name + ')', [8, 9].map(time).join(' · ')],
       ['Ennemis en 1 mission (' + name + ')', stat('kills_' + diff) || '-'],
       ['Frères libérés (total)', stat('freed') || '-'],
       ['Arène de survie (' + name + ')', stat('arena_text_' + diff) || '-'],

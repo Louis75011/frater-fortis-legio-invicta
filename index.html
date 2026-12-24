@@ -1492,7 +1492,11 @@ const ENEMY_CODEX = [
     desc: 'Centurio Ferreus (Niv. 1), Centurio Vipera (Niv. 2), Ignis Colossus (Niv. 3) et Machina Belli (Niv. 4 - Frater Fortia).',
     hp: 1200,
     threat: 100
-  }
+  },
+  { id: 'leviathan', name: 'LEVIATHAN', subtitle: 'Boss du Niveau VI - Mare Nostrum', desc: 'Surgit des flots puis replonge : invisible et invulnérable sous l’eau. Sautez ses gerbes, baissez-vous sous son jet.', hp: 1500, threat: 90 },
+  { id: 'gigas', name: 'GIGAS ALPIUM', subtitle: 'Boss du Niveau VII - Alpes', desc: 'Lève sa massue puis frappe : sautez l’onde de choc et fuyez le rocher.', hp: 1700, threat: 92 },
+  { id: 'turris', name: 'TURRIS AMBULANS', subtitle: 'Boss du Niveau VIII - Ville assiégée', desc: 'Tour de siège : volées hautes (baissez-vous) et basses (sautez) en alternance, et des renforts.', hp: 1900, threat: 95 },
+  { id: 'draco', name: 'DRACO SUBTERRANEUS', subtitle: 'Boss du Niveau IX - Catacombes', desc: 'Gronde, puis charge : sautez par-dessus. De près, il crache le feu.', hp: 2100, threat: 100 }
 ];
 
 const ARSENAL_CODEX = [
@@ -2334,6 +2338,11 @@ class PixelRenderer {
         ctx.scale(0.68, 0.68);
         PixelRenderer.drawBoss(ctx, { x: 48, y: 88, facing: 1, anim: 0, hitFlash: 0, bossStyle: 'kassandrum' });
         ctx.restore();
+      } else if (['leviathan', 'gigas', 'turris', 'draco'].includes(id)) {
+        ctx.save();
+        ctx.scale(0.6, 0.6);
+        PixelRenderer.drawBoss(ctx, { x: 50, y: 98, facing: 1, anim: 0, hitFlash: 0, windup: 0, attackTimer: 1, bossStyle: id });
+        ctx.restore();
       } else if (id === 'boss') {
         ctx.save();
         ctx.scale(0.65, 0.65);
@@ -2775,7 +2784,7 @@ class Projectile {
         }
       }
 
-      if (game.boss && !game.boss.dead && !this.hitSet.has(game.boss)) {
+      if (game.boss && !game.boss.dead && !game.boss.submerged && !this.hitSet.has(game.boss)) {
         if (Math.abs(this.x - game.boss.x) < 34 && this.y > game.boss.y - 68 && this.y < game.boss.y) {
           this.hitSet.add(game.boss);
           if (this.explosive) {
@@ -4748,7 +4757,8 @@ class Game {
     };
 
     document.getElementById('btn-next-level').onclick = () => {
-      const nextId = (this.selectedLevel + 1) % CAMPAIGN_LEVELS.length;
+      const order = window.FraterProvinces.ORDER;
+      const nextId = order[(order.indexOf(this.selectedLevel) + 1) % order.length];
       this.selectedLevel = nextId;
       this.startMission(nextId);
     };
@@ -4839,7 +4849,7 @@ class Game {
 
     const container = document.getElementById('level-cards-container');
     container.innerHTML = '';
-    CAMPAIGN_LEVELS.forEach(lvl => {
+    window.FraterProvinces.ORDER.map(id => CAMPAIGN_LEVELS[id]).forEach(lvl => {
       const card = document.createElement('div');
       card.className = 'level-card' + (this.selectedLevel === lvl.id ? ' selected' : '');
       card.innerHTML = `
@@ -4898,14 +4908,8 @@ class Game {
     for (let x = 0; x < w; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
     for (let y = 0; y < h; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
 
-    const nodes = [
-      { id: 0, x: 85,  y: 124, label: 'I. VALLUM' },
-      { id: 1, x: 215, y: 74,  label: 'II. SILVA' },
-      { id: 2, x: 345, y: 124, label: 'III. FORNAX' },
-      { id: 3, x: 475, y: 74,  label: 'IV. FRATER FORTIA' },
-      { id: 4, x: 615, y: 122, label: 'V. ARX TYRANNI' },
-      { id: 5, x: 745, y: 76,  label: 'ARENA BONUS' }
-    ];
+    const names = { 0: 'I. VALLUM', 1: 'II. SILVA', 2: 'III. FORNAX', 3: 'IV. FORTIA', 4: 'V. TYRANNI', 6: 'VI. MARE', 7: 'VII. ALPES', 8: 'VIII. URBS', 9: 'IX. CATACUMBAE', 5: 'ARENA' };
+    const nodes = window.FraterProvinces.ORDER.map((id, i) => ({ id, x: 45 + i * 81, y: i % 2 ? 72 : 124, label: names[id] }));
 
     ctx.strokeStyle = '#F3AF21';
     ctx.lineWidth = 3;
@@ -5162,10 +5166,11 @@ class Game {
       <div>💀 Ennemis neutralisés : <strong>${this.kills}</strong></div>
       <div>⛓️ Frères libérés : <strong>${this.rescuedCount}</strong></div>
     ` + this.recordLine(true);
-    document.getElementById('btn-next-level').style.display = this.selectedLevel < CAMPAIGN_LEVELS.length - 1 ? 'flex' : 'none';
+    document.getElementById('btn-next-level').style.display = this.selectedLevel !== 5 ? 'flex' : 'none';
     this.showScreen('screen-result');
-    // The fifth level closes the campaign (the arena comes after it in the list).
-    if (this.selectedLevel === 4) setTimeout(() => { if (this.state === 'victory') window.Salle.guide(window.FraterRecit.fin); }, 1200);
+    // Level V ends the war of the five strongholds, level IX the war of the provinces.
+    const ending = { 4: window.FraterRecit.fin, 9: window.FraterRecit.finProvinces }[this.selectedLevel];
+    if (ending) setTimeout(() => { if (this.state === 'victory') window.Salle.guide(ending); }, 1200);
   }
 
   triggerGameOver() {
@@ -5459,6 +5464,7 @@ window.onload = function () {
   window.legioGame.versus = new window.FraterVersus.Versus(window.legioGame);
 };
 </script>
+<script src="js/provinces.js"></script>
 <script src="js/versus.js"></script>
 <script src="js/extras.js"></script>
 </body>

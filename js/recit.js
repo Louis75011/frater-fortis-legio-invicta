@@ -8,6 +8,11 @@ window.FraterRecit = {
   fin: [
     { title: 'Les cinq places sont libres', text: 'Kassandrum est tombé. Sur le rempart, les feux se rallument l’un après l’autre, jusqu’à la mer.' },
     { title: 'Les cages sont ouvertes', text: 'Les frères rentrent chez eux. L’abbé Benoît les compte à la porte, recommence, puis sourit : le compte y est.' },
-    { title: 'In hoc signo vinces', text: '« Par ce signe, tu vaincras. »\nLa légion pose ses armes et entre à la chapelle. L’arène de survie reste ouverte à ceux qui en redemandent.', ok: 'Gloire à Dieu' }
+    { title: 'In hoc signo vinces', text: '« Par ce signe, tu vaincras. »\nLa légion entre à la chapelle. Mais un messager attend à la porte : quatre provinces appellent encore, la mer, les Alpes, une ville assiégée et les catacombes.', ok: 'En route' }
+  ],
+  finProvinces: [
+    { title: 'La mer et les cimes', text: 'Le Léviathan a regagné l’abîme, le Géant s’est couché sur la neige. Les navires repassent, les cols sont ouverts.' },
+    { title: 'La ville et la crypte', text: 'La tour de siège brûle devant les remparts. Sous la Ville Éternelle, le dragon ne gronde plus auprès des tombeaux des martyrs.' },
+    { title: 'Te Deum', text: 'L’abbé Benoît fait sonner toutes les cloches et compte une dernière fois ses fils. Aucun ne manque.\n\nIn hoc signo vinces.', ok: 'Deo gratias' }
   ]
 };
