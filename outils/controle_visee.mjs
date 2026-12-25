@@ -426,8 +426,10 @@ if (wanted(4)) {
   await page.keyboard.up('KeyK'); await page.keyboard.up('KeyI'); await page.keyboard.up('ArrowRight');
   sh = await shots(page);
   check('clavier J2 : flèche droite + I + K : J2 avance et tire en diagonale haut-droite, J1 ne bouge pas', (await pos(page, 1)) > x0 + 30 && Math.abs((await pos(page, 0)) - p1x) < 3 && sh.length >= 1 && sh.every((s) => dirOf(s).up && dirOf(s).right), JSON.stringify(sh[0]));
+  // The weapon is still cooling down from the burst above (up to 0.35 s): hold the keys until the next shot, not a fixed time
+  const before = await page.evaluate(() => window.__shots.length);
   await page.keyboard.down('KeyN'); await page.keyboard.down('ArrowLeft'); await page.keyboard.down('KeyK');
-  await page.waitForTimeout(300);
+  await page.waitForFunction((n) => window.__shots.length > n, before, { timeout: 3000 }).catch(() => {});
   await page.keyboard.up('KeyK'); await page.keyboard.up('ArrowLeft'); await page.keyboard.up('KeyN');
   sh = await shots(page);
   check('clavier J2 : flèche gauche + N + K, diagonale bas-gauche', sh.length >= 1 && sh.every((s) => dirOf(s).down && dirOf(s).left), JSON.stringify(sh[0]));
