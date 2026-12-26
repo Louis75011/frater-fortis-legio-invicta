@@ -134,6 +134,16 @@
     });
   }
 
+  // The menu of socle.js listens first: while a card is up, Escape and Start must not open it over the card.
+  if (window.Salle && window.Salle.init) {
+    const init = window.Salle.init;
+    window.Salle.init = (opts = {}) => init({
+      ...opts,
+      canOpenByKey: () => !current && (!opts.canOpenByKey || opts.canOpenByKey()),
+      canOpenByPad: () => !current && (!opts.canOpenByPad || opts.canOpenByPad())
+    });
+  }
+
   window.SalleEntree = {
     montrer: show,
     ouverte: () => !!current,
