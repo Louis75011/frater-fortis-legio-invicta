@@ -14,6 +14,11 @@
  *   })
  *
  * b : { W, H, ease, pop, texte, voile, bandeau, fondu, cartouche, police }
+ * Variante sans scènes propres, faite de captures du jeu (les autres genres) :
+ *   SalleBande.init({ titre, titreVisible, album: { lignes: [..], devise, vues: [['img/bande/1.jpg', 'légende'], ..] } })
+ * titreVisible : sélecteur d'un élément de l'écran titre, ou fonction. Un bouton flottant paraît alors
+ * sur ce seul écran (clic, touche B, ou Select à la manette ; « manette » change le numéro du bouton).
+ *
  * Adresse directe : <adresse du jeu>/?bande=1 ouvre la bande-annonce dès l'écran titre.
  * Commandes : clic ou toucher, Suite et Fermer ; Entrée, Espace, flèches, Échap ;
  * manette : A ou croix droite (suite), croix gauche (retour), B ou Start (fermer).
@@ -207,8 +212,93 @@
     if (open) open.raf = requestAnimationFrame(loop);
   }
 
-  function start() {
-    if (open || !options || (options.permis && !options.permis())) return;
+  // Is one of these elements of the title screen really in front (not hidden, not covered by another screen)?
+  function inFront(selector) {
+    return Array.from(document.querySelectorAll(selector)).some((el) => {
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) return false;
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return Boolean(hit) && (hit === el || el.contains(hit));
+    });
+  }
+  const busy = () => Boolean(document.getElementById('sj-intro') || (window.Salle && window.Salle.isOpen && window.Salle.isOpen()));
+
+  // Lines of a caption, wrapped to the width of the drawing
+  function wrap(g, text, width) {
+    const lines = [];
+    let line = '';
+    text.split(' ').forEach((word) => {
+      const test = line ? `${line} ${word}` : word;
+      if (line && g.measureText(test).width > width) { lines.push(line); line = word; } else line = test;
+    });
+    if (line) lines.push(line);
+    return lines;
+  }
+
+  // Scenes made of pictures of the game: a title, each view slowly moving with its caption, the title again
+  function albumScenes(album) {
+    const pictures = album.vues.map(([src]) => { const img = new Image(); img.dataset.src = src; return img; });
+    const load = () => pictures.forEach((img) => { if (!img.getAttribute('src')) img.src = img.dataset.src; });
+    const view = (g, b, i, k) => {
+      const img = pictures[i];
+      if (!img.complete || !img.naturalWidth) return;
+      const zoom = 1.02 + 0.09 * (i % 2 ? 1 - k : k);
+      const fit = Math.max(b.W / img.naturalWidth, b.H / img.naturalHeight) * zoom;
+      const w = img.naturalWidth * fit;
+      const h = img.naturalHeight * fit;
+      const drift = (i % 3 - 1) * (w - b.W) * (k - 0.5) * 0.8;
+      g.drawImage(img, (b.W - w) / 2 + drift, (b.H - h) / 2, w, h);
+    };
+    const card = (length, i) => ({ duree: length, dessin(g, ms, b) {
+      view(g, b, i, Math.min(1, ms / (length || 6000)));
+      b.voile(0.52);
+      b.affiche(ms + (length ? 0 : 400), album.lignes, album.devise, 'Georgia, serif');
+    } });
+    const shots = album.vues.map(([, caption], i) => ({ duree: 4000, dessin(g, ms, b) {
+      view(g, b, i, ms / 4000);
+      g.font = '600 21px system-ui, sans-serif';
+      const lines = wrap(g, caption, b.W - 70);
+      const top = b.H - 24 - lines.length * 28;
+      g.fillStyle = 'rgba(2,6,23,.84)';
+      g.fillRect(0, top, b.W, b.H - top);
+      g.fillStyle = '#fbbf24';
+      g.fillRect(0, top, b.W, 3);
+      lines.forEach((line, n) => b.texte(line, b.W / 2, top + 33 + n * 28, 21, '#f8fafc', 'sans'));
+      b.fondu(ms / 4000);
+    } }));
+    return { load, scenes: [card(3600, 0), ...shots, card(0, pictures.length - 1)] };
+  }
+
+  // Floating button, shown on the title screen only; key B and the pad's Select button open the trailer too
+  function floating(ready, pad) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'sb-flottant';
+    button.textContent = '🎬 Bande-annonce';
+    button.hidden = true;
+    button.style.cssText = 'position:fixed;left:10px;bottom:30px;z-index:2147481000;font:700 14px system-ui,sans-serif;'
+      + 'color:#fbbf24;background:rgba(15,23,42,.92);border:2px solid #d9a441;border-radius:10px;padding:9px 14px;cursor:pointer;width:auto;margin:0';
+    button.addEventListener('click', (e) => { e.stopPropagation(); start(); });
+    ['pointerdown', 'mousedown', 'touchstart'].forEach((type) => button.addEventListener(type, (e) => e.stopPropagation()));
+    document.body.appendChild(button);
+    setInterval(() => { button.hidden = Boolean(open) || busy() || !ready(); }, 300);
+    window.addEventListener('keydown', (e) => {
+      if (open || button.hidden || e.repeat || e.code !== 'KeyB' || e.ctrlKey || e.metaKey) return;
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName)) return;
+      start();
+    });
+    let held = true;
+    const watch = () => {
+      const down = !open && pads().some((p) => p.buttons[pad] && p.buttons[pad].pressed);
+      if (down && !held && !button.hidden) start();
+      held = down;
+      requestAnimationFrame(watch);
+    };
+    requestAnimationFrame(watch);
+  }
+
+  function start(forced) {
+    if (open || !options || (forced !== true && options.permis && !options.permis())) return;
     if (document.getElementById('sj-intro')) return;
     if (!styled) {
       const style = document.createElement('style');
@@ -284,13 +374,21 @@
   window.SalleBande = {
     init(config) {
       options = config;
+      if (config.album) {
+        const album = albumScenes(config.album);
+        const ready = typeof config.titreVisible === 'function' ? config.titreVisible : () => inFront(config.titreVisible);
+        options = Object.assign({ largeur: 960, hauteur: 540, permis: () => ready() && !busy(), ouverture: album.load, scenes: album.scenes }, config);
+        const place = () => floating(ready, config.manette === undefined ? 8 : config.manette);
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', place);
+        else place();
+      }
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addButtons);
       else addButtons();
       // Address ending in ?bande=1 (the hall's game card): the trailer opens as soon as the title screen is ready
       if (/[?&]bande=1(&|$)/.test(window.location.search)) {
         let tries = 0;
         const timer = setInterval(() => {
-          start();
+          if (!busy()) start(tries > 10);
           tries += 1;
           if (open || tries > 200) clearInterval(timer);
         }, 300);

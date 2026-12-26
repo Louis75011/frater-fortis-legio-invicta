@@ -3,7 +3,7 @@
   "titre": "Frater Fortis : Legio Invicta",
   "simili": "Simili de Broforce, dans une légion romaine",
   "url": "https://frater-fortis-legio-invicta.vercel.app",
-  "version": "1.9.1",
+  "version": "1.9.2",
   "versionDans": [
     "js/extras.js",
     "sw.js"

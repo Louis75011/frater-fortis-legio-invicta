@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '1.9.1';
+  const VERSION = '1.9.2';
 
   const version_label = document.getElementById('app-version');
   if (version_label) version_label.textContent = 'v' + VERSION;
