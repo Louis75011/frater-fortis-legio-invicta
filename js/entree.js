@@ -30,7 +30,7 @@
 .entree-bande{display:flex;align-items:center;gap:clamp(12px,3vw,36px);width:100%;padding:clamp(10px,3vh,28px) 4vw;box-sizing:border-box;background:linear-gradient(90deg,#0b1024,#1b2450 55%,#0b1024);border-top:4px solid var(--c);border-bottom:4px solid var(--c);animation:entree-bande .38s cubic-bezier(.2,.9,.2,1)}
 .entree canvas{flex:0 0 auto;width:min(34vh,30vw);height:min(34vh,30vw);animation:entree-portrait .55s cubic-bezier(.2,.9,.2,1)}
 .entree-texte{flex:1;min-width:0;font-family:Georgia,'Times New Roman',serif;color:#f6efdc;animation:entree-texte .5s .12s both}
-.entree-nom{margin:0;font-size:clamp(22px,6vh,52px);font-weight:900;letter-spacing:.04em;color:var(--c);text-shadow:0 3px 0 rgba(0,0,0,.6)}
+.entree-nom{margin:0;overflow-wrap:anywhere;font-size:clamp(18px,min(6vh,7vw),52px);font-weight:900;letter-spacing:.04em;color:var(--c);text-shadow:0 3px 0 rgba(0,0,0,.6)}
 .entree-titre{margin:.2em 0 0;font-size:clamp(14px,3vh,24px)}
 .entree-replique{margin:.6em 0 0;font-size:clamp(13px,2.6vh,21px);font-style:italic;color:#d9d2bd}
 .entree-passer{position:absolute;bottom:3vh;right:4vw;font:600 13px system-ui,sans-serif;color:#aab0c8}
