@@ -287,6 +287,7 @@
       this.respawnTimer = this.match.rule.respawn;
       if (attacker) attacker.kills++;
       const game = this.match.game;
+      if (this.control !== 'ai') window.FraterVibration.player(this.match.fighters.filter(f => f.control !== 'ai').length < 2 ? null : (this.control === 'p1' ? 0 : 1));
       game.sound.sfxHurt();
       game.addShake(5);
       game.spawnDebris(this.x, this.y - 14, TEAMS[this.team].color, 14);
@@ -304,6 +305,7 @@
       this.facing = side;
       this.isCrouching = false;
       this.onGround = true;
+      this.resetJumpAssist();
       this.dead = false;
       this.hp = this.maxHp;
       this.invuln = SPAWN_SHIELD;

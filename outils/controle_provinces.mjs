@@ -42,6 +42,7 @@ await page.evaluate(() => {
   g.loop = () => {};                                   // the test drives the frames itself
   window.Salle.firstGuide = () => Promise.resolve(false);
   window.Salle.guide = () => Promise.resolve();
+  window.SalleEntree.montrer = () => Promise.resolve(); // the entrance cards are checked in controle_ameliorations.mjs
   window.cmd = {};
   g.input.getPlayerInput = () => ({ left: false, right: false, up: false, down: false, jump: false, fire: false, melee: false, special: false, ...window.cmd });
   window.step = (n) => { for (let i = 0; i < n; i++) g.update(1 / 60); };

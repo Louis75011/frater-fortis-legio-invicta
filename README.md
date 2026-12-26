@@ -41,9 +41,18 @@ Guillaumus, Florianus, Emilius, Luigus, Super Marius, Ludovicus, Maximus et Sene
 
 - Pierra Hillardum, éclaireuse peureuse, et les molosses Crux Joachimus.
 - Miles Gregarius, Funditor Ignis, Venator Umbrae, Pyrophorus, drones Vespula, Scutarius Ferreus, Praetorianus.
-- Centurio Ferreus, Centurio Vipera, Ignis Colossus, Machina Belli.
+- Centurio Ferreus (I, Vallum Ferreum), Centurio Vipera (II, Silva Umbrae), Ignis Colossus (III, Fornax Vulcani), Machina Belli (IV, Arx Fratrum).
 - Kassandrum la Timp, en boss direct au niveau V.
 - Leviathan (VI), Gigas Alpium (VII), Turris Ambulans (VIII), Draco Subterraneus (IX).
+
+## Depuis la 1.8.0
+
+- **Saut plus tolérant** : on peut encore sauter 0,1 s après avoir quitté un bord, et un appui jusqu'à 0,12 s avant de toucher le sol est retenu. Hauteur inchangée, pas de double saut. Solo, coop et versus, clavier, manette et tactile (l'IA garde sa physique).
+- **Niveaux I à IV redessinés** : la frontière (palissades, ponts de corde, colline), la forêt (arbres géants, marais, deux étages), les forges (voûte, deux lacs de lave), la forteresse (douves, courtine, donjon à trois étages, rempart).
+- **Boss I à IV** : chacun son tir, son geste annoncé et une seconde phase sous la moitié de sa vie. Javelots (I), piqué à esquiver baissé (II), geysers (III), roue à faux puis rayon (IV).
+- **Mise en scène** : ouverture animée à la première campagne (rejouée après « Comment jouer » ; coupée avec le réglage « Écrans d'ouverture »), carton d'entrée des neuf boss, grands portraits à la sélection et dans le Codex.
+- **Décors** : vue un peu plus rapprochée sur grand écran, plateformes propres à chaque lieu, arrière-plans animés.
+- **Manette** : vibrations (dégâts, explosions, boss abattu), à couper dans le menu Pause.
 
 ## Commandes
 
@@ -110,11 +119,19 @@ index.html            le jeu complet (HTML, CSS, JavaScript)
 js/socle.js           menu Pause commun à la salle de jeux (ne pas modifier ici)
 js/records.js         records des missions et des arènes
 js/guide.js           bulles « Comment jouer » de chaque genre de partie
+js/niveaux.js         niveaux I à IV
+js/bosses.js          boss des niveaux I à IV
 js/provinces.js       niveaux VI à IX, leurs boss, dangers et décors
+js/decor.js           tuiles, plateformes, décors et arrière-plans
+js/portraits.js       portraits des héros et des boss (sélection, Codex, entrées)
+js/scenes.js          ouverture de campagne, entrées des boss, vibrations
+js/entree.js          carton d'entrée et vibrations communs à la salle (ne pas modifier ici)
 js/versus.js          arènes versus : cartes, règles, IA
 js/extras.js          plein écran, version, hors ligne, menus à la manette (toutes les manettes)
 js/intro.js           écrans d'ouverture communs (FloMilio, Waitoz), au lancement seulement
 outils/controle.mjs   contrôles automatiques (saut contre un mur, drapeau, deux manettes, intro, bouton pause)
+outils/controle_provinces.mjs   contrôles des niveaux VI à IX
+outils/controle_ameliorations.mjs   contrôles de la 1.8.0 (saut, niveaux I à IV, boss, mise en scène, vibrations)
 outils/controle_visee.mjs   contrôles de la visée haut et bas (clavier, manette, tactile, armes, ennemis touchés, IA, écrans)
 sw.js, manifest.webmanifest, icons/
 ```
@@ -125,6 +142,8 @@ sw.js, manifest.webmanifest, icons/
 node outils/controle.mjs        # navigateur invisible et muet (Playwright), zéro erreur de console attendue
 node outils/controle.mjs --only=1   # une seule série (1 à 5)
 node outils/controle_visee.mjs  # la visée haut et bas ; --only=n pour une série (1 à 6)
+node outils/controle_provinces.mjs
+node outils/controle_ameliorations.mjs  # --only=n pour une série (1 à 5)
 ```
 
 ## Mettre à jour

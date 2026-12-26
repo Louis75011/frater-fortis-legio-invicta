@@ -220,9 +220,11 @@
     if (!targets.length) return;
     let p = targets[0];
     for (const pl of targets) if (Math.abs(pl.x - this.x) < Math.abs(p.x - this.x)) p = pl;
-    if (!this.activated) {
-      if (Math.abs(p.x - this.x) >= 380) return;
+    // A shot from far away also wakes the boss (takeDamage sets `activated`): the set-up must still run.
+    if (!this.woken) {
+      if (!this.activated && Math.abs(p.x - this.x) >= 380) return;
       this.activated = true;
+      this.woken = true;
       this.clock = 0;
       this.pattern = 0;
       this.charge = 0;

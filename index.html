@@ -922,6 +922,7 @@
 
 <script src="js/intro.js"></script>
 <script src="js/socle.js"></script>
+<script src="js/entree.js"></script>
 <script src="js/records.js"></script>
 <script src="js/guide.js"></script>
   <script src="js/recit.js"></script>
@@ -1485,14 +1486,10 @@ const ENEMY_CODEX = [
     hp: 760,
     threat: 98
   },
-  {
-    id: 'boss',
-    name: 'Ferreus / Vipera / Ignis / Machina',
-    subtitle: 'Boss des Niveaux I à IV',
-    desc: 'Centurio Ferreus (Niv. 1), Centurio Vipera (Niv. 2), Ignis Colossus (Niv. 3) et Machina Belli (Niv. 4 - Frater Fortia).',
-    hp: 1200,
-    threat: 100
-  },
+  { id: 'ferreus', name: 'CENTURIO FERREUS', subtitle: 'Boss du Niveau I - Vallum Ferreum', desc: 'Baliste lourde à hauteur de tête : baissez-vous. Quand il lève l’étendard, les javelots tombent sur les marques rouges : quittez-les. Sous la moitié de ses forces, deux volées puis un trait au ras du sol.', hp: 620, threat: 82 },
+  { id: 'vipera', name: 'CENTURIO VIPERA', subtitle: 'Boss du Niveau II - Silva Umbrae', desc: 'Mitraille de haut. Puis il descend au bout d’un trait rouge et fauche la clairière : baissez-vous. Sous la moitié de ses forces, il repasse une seconde fois.', hp: 850, threat: 86 },
+  { id: 'ignis', name: 'IGNIS COLOSSUS', subtitle: 'Boss du Niveau III - Fornax Vulcani', desc: 'Lance la lave en cloche. Quand sa fournaise rougit, des geysers jaillissent de proche en proche : sautez, ou tenez-vous entre deux. Sous la moitié de ses forces, des deux côtés.', hp: 1100, threat: 90 },
+  { id: 'machina', name: 'MACHINA BELLI', subtitle: 'Boss du Niveau IV - Arx Fratrum', desc: 'Obus à hauteur de tête. Sa roue à faux part et revient : sautez deux fois. Sous la moitié de ses forces, deux roues et un rayon, bas (sautez) ou haut (baissez-vous).', hp: 1350, threat: 94 },
   { id: 'leviathan', name: 'LEVIATHAN', subtitle: 'Boss du Niveau VI - Mare Nostrum', desc: 'Surgit des flots puis replonge : invisible et invulnérable sous l’eau. Sautez ses gerbes, baissez-vous sous son jet.', hp: 1500, threat: 90 },
   { id: 'gigas', name: 'GIGAS ALPIUM', subtitle: 'Boss du Niveau VII - Alpes', desc: 'Lève sa massue puis frappe : sautez l’onde de choc et fuyez le rocher.', hp: 1700, threat: 92 },
   { id: 'turris', name: 'TURRIS AMBULANS', subtitle: 'Boss du Niveau VIII - Ville assiégée', desc: 'Tour de siège : volées hautes (baissez-vous) et basses (sautez) en alternance, et des renforts.', hp: 1900, threat: 95 },
@@ -2338,15 +2335,10 @@ class PixelRenderer {
         ctx.scale(0.68, 0.68);
         PixelRenderer.drawBoss(ctx, { x: 48, y: 88, facing: 1, anim: 0, hitFlash: 0, bossStyle: 'kassandrum' });
         ctx.restore();
-      } else if (['leviathan', 'gigas', 'turris', 'draco'].includes(id)) {
+      } else if (['ferreus', 'vipera', 'ignis', 'machina', 'leviathan', 'gigas', 'turris', 'draco'].includes(id)) {
         ctx.save();
         ctx.scale(0.6, 0.6);
         PixelRenderer.drawBoss(ctx, { x: 50, y: 98, facing: 1, anim: 0, hitFlash: 0, windup: 0, attackTimer: 1, bossStyle: id });
-        ctx.restore();
-      } else if (id === 'boss') {
-        ctx.save();
-        ctx.scale(0.65, 0.65);
-        PixelRenderer.drawBoss(ctx, { x: 52, y: 88, facing: 1, anim: 0, hitFlash: 0, bossStyle: 'machina' });
         ctx.restore();
       } else {
         PixelRenderer.drawEnemy(ctx, { x: 32, y: 56, facing: 1, type: id, anim: 0.3, alertTimer: 0 });
@@ -2398,6 +2390,9 @@ class PixelRenderer {
  * 5. TILEMAP & DESTRUCTIBLE WORLD (Avec Biomes Multiples)
  * ============================================================================ */
 const TILE_SIZE = 24;
+// Jump assists: how long a jump stays possible after leaving a ledge, and how long an early press is kept.
+const COYOTE_TIME = 0.1;
+const JUMP_BUFFER_TIME = 0.12;
 // Share of an enemy blast radius that actually reaches a player's body.
 const ENEMY_BLAST_RATIO = 0.6;
 // Seconds of piloting before the extraction, and the final fly-away part of it.
@@ -2489,64 +2484,7 @@ class TileMap {
       }
     }
   }
-
-  render(ctx, camX, camY, viewW, viewH) {
-    const st = BIOME_STYLES[this.biome] || BIOME_STYLES.frontier;
-    const cStart = Math.max(0, Math.floor(camX / TILE_SIZE) - 1);
-    const cEnd = Math.min(this.cols - 1, Math.ceil((camX + viewW) / TILE_SIZE) + 1);
-    const rStart = Math.max(0, Math.floor(camY / TILE_SIZE) - 1);
-    const rEnd = Math.min(this.rows - 1, Math.ceil((camY + viewH) / TILE_SIZE) + 1);
-
-    for (let r = rStart; r <= rEnd; r++) {
-      for (let c = cStart; c <= cEnd; c++) {
-        const t = this.grid[this.idx(c, r)];
-        if (t === 0) continue;
-        const x = c * TILE_SIZE;
-        const y = r * TILE_SIZE;
-
-        if (t === 1) {
-          ctx.fillStyle = st.dirtBody;
-          ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
-          if (this.get(c, r - 1) === 0) {
-            ctx.fillStyle = st.dirtTop;
-            ctx.fillRect(x, y, TILE_SIZE, 5);
-          }
-          ctx.fillStyle = 'rgba(0,0,0,0.22)';
-          ctx.fillRect(x + 4, y + 8, 4, 4);
-          ctx.fillRect(x + 15, y + 14, 5, 4);
-        } else if (t === 2) {
-          ctx.fillStyle = st.rock;
-          ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
-          ctx.fillStyle = 'rgba(255,255,255,0.12)';
-          ctx.fillRect(x + 2, y + 2, 10, 6);
-          ctx.fillStyle = 'rgba(0,0,0,0.28)';
-          ctx.fillRect(x + 12, y + 12, 10, 10);
-        } else if (t === 3) {
-          ctx.fillStyle = '#B45309';
-          ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
-          ctx.strokeStyle = '#78350F';
-          ctx.lineWidth = 2;
-          ctx.strokeRect(x + 1, y + 1, TILE_SIZE - 2, TILE_SIZE - 2);
-          ctx.beginPath();
-          ctx.moveTo(x, y); ctx.lineTo(x + TILE_SIZE, y + TILE_SIZE);
-          ctx.stroke();
-        } else if (t === 4 || t === 6) {
-          ctx.fillStyle = t === 6 ? '#1E293B' : '#475569';
-          ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
-          ctx.fillStyle = '#94A3B8';
-          ctx.fillRect(x + 3, y + 3, 3, 3);
-          ctx.fillRect(x + 18, y + 3, 3, 3);
-          ctx.fillRect(x + 3, y + 18, 3, 3);
-          ctx.fillRect(x + 18, y + 18, 3, 3);
-        } else if (t === 5) {
-          ctx.fillStyle = '#D97706';
-          ctx.fillRect(x, y, TILE_SIZE, 7);
-          ctx.fillStyle = '#92400E';
-          ctx.fillRect(x, y + 5, TILE_SIZE, 3);
-        }
-      }
-    }
-  }
+  // render(), with the scenery and the platforms of each place, is in js/decor.js.
 }
 
 /* ============================================================================
@@ -2576,7 +2514,8 @@ class Camera {
     const centerX = sumX / targets.length;
     const centerY = sumY / targets.length;
 
-    const baseZoom = viewW < 640 ? 1.25 : 1.65;
+    // A little closer than before 1.8.0 on a large screen; unchanged on phones. Two players apart widen it again.
+    const baseZoom = viewW < 640 ? 1.25 : Math.min(1.98, Math.max(1.65, viewH / 385));
     let targetZoom = baseZoom;
     if (targets.length > 1) {
       const spanX = Math.max(120, maxX - minX + 180);
@@ -2913,6 +2852,7 @@ class Cage {
       deadPlayer.x = this.x;
       deadPlayer.y = this.y;
       deadPlayer.invuln = 2.5;
+      deadPlayer.resetJumpAssist();
       deadPlayer.specialAmmo = 3;
       const chosen = pool[Math.floor(Math.random() * pool.length)];
       deadPlayer.setHero(chosen);
@@ -2986,6 +2926,7 @@ class Checkpoint {
     fallen.h = 30;
     fallen.invuln = 2.5;
     fallen.specialAmmo = 3;
+    fallen.resetJumpAssist();
     game.sound.sfxRescue();
     game.addShake(4);
     game.spawnDebris(this.x, this.y - 20, '#F3AF21', 14);
@@ -3040,6 +2981,12 @@ class Player {
     this.specialAmmo = 3;
     this.dead = false;
     this.inHeli = false;
+    this.resetJumpAssist();
+  }
+
+  resetJumpAssist() {
+    this.coyoteTimer = 0;
+    this.jumpBuffer = 0;
   }
 
   setHero(heroId) {
@@ -3100,13 +3047,21 @@ class Player {
       if (Math.abs(this.vx) < 8) this.vx = 0;
     }
 
-    if (inp.jump && this.onGround) {
+    // Coyote time and jump memory (humans only: the versus AI plans its jumps on the bare physics).
+    const assist = this.control !== 'ai';
+    this.coyoteTimer = this.onGround ? (assist ? COYOTE_TIME : 0) : Math.max(0, this.coyoteTimer - dt);
+    if (inp.jump) this.jumpBuffer = assist ? JUMP_BUFFER_TIME : dt;
+    const wantsJump = this.jumpBuffer > 0;
+    this.jumpBuffer = Math.max(0, this.jumpBuffer - dt);
+
+    if (wantsJump && (this.onGround || (this.coyoteTimer > 0 && this.vy >= 0 && !inp.down))) {
       if (inp.down) {
         const footR = Math.floor((this.y + 2) / TILE_SIZE);
         const footC = Math.floor(this.x / TILE_SIZE);
         if (game.map.isPlatform(footC, footR)) {
           this.y += 6;
           this.onGround = false;
+          this.resetJumpAssist();
           this.isCrouching = false;
           this.h = 30;
         }
@@ -3115,6 +3070,7 @@ class Player {
         this.h = 30;
         this.vy = this.hero.jumpForce;
         this.onGround = false;
+        this.resetJumpAssist();      // one press, one jump: never a second one in the air
         game.sound.playTone(240, 'square', 0.08, 0.14, 440);
       }
     }
@@ -3592,6 +3548,8 @@ class Player {
       this.vy = 0;
       this.isCrouching = false;
       this.h = 30;
+      this.onGround = false;
+      this.resetJumpAssist();
       this.invuln = 2.4;
       game.floatingTexts.push(new FloatingText(this.x, this.y - 34, 'RENATUS!', '#F3AF21'));
     }
@@ -4119,7 +4077,7 @@ class ExtractionHeli {
 }
 
 /* ============================================================================
- * 10. LEVEL BUILDER (5 Niveaux Complets + Arène Bonus, Kassandrum Niv 5 Direct)
+ * 10. LEVEL BUILDER (niveau V et arène ; les autres niveaux sont dans js/)
  * ============================================================================ */
 const CAMPAIGN_LEVELS = [
   {
@@ -4158,7 +4116,7 @@ const CAMPAIGN_LEVELS = [
   {
     id: 3,
     code: 'IV',
-    title: 'FRATER FORTIA',
+    title: 'ARX FRATRUM',
     subtitle: 'La Forteresse des Frères - Boss : Machina Belli',
     biome: 'citadel',
     music: 'arx',
@@ -4191,111 +4149,9 @@ const CAMPAIGN_LEVELS = [
 ];
 
 class LevelBuilder {
+  // Levels I to IV are drawn in js/niveaux.js, VI to IX in js/provinces.js.
   static build(levelId) {
-    if (levelId === 5) return LevelBuilder.buildArena();
-    if (levelId === 4) return LevelBuilder.buildKassandrumDirect();
-
-    const cols = 135 + levelId * 12;
-    const rows = 26;
-    const biome = CAMPAIGN_LEVELS[levelId].biome;
-    const map = new TileMap(cols, rows, biome);
-
-    const enemies = [];
-    const props = [];
-    const cages = [];
-    const checkpoints = [];
-
-    const groundY = 18;
-    for (let c = 0; c < cols; c++) {
-      const isPit = (c > 24 && c < 29) || (c > 64 && c < 70) || (levelId >= 1 && c > 94 && c < 99);
-      for (let r = groundY; r < rows; r++) {
-        if (isPit) {
-          if (r === groundY) map.set(c, r, 5);
-        } else {
-          map.set(c, r, r === rows - 1 ? 6 : (r > groundY + 2 ? 2 : 1));
-        }
-      }
-      if (c < 2 || c >= cols - 2) {
-        for (let r = 0; r < rows; r++) map.set(c, r, 6);
-      }
-    }
-
-    const numBunkers = 4 + levelId;
-    for (let b = 0; b < numBunkers; b++) {
-      const bx = 18 + b * 24;
-      const bw = 9;
-      const bh = 5 + (b % 2) * 3;
-      const wallTile = levelId >= 2 ? 4 : (levelId === 1 ? 2 : 3);
-      for (let c = bx; c < bx + bw; c++) {
-        map.set(c, groundY - bh, 5);
-        for (let r = groundY - bh + 1; r < groundY; r++) {
-          if (c === bx || c === bx + bw - 1) {
-            if (r < groundY - 2 || c === bx + bw - 1) map.set(c, r, 3);
-          }
-        }
-      }
-
-      if (levelId === 0) {
-        enemies.push(new Enemy((bx + 2) * TILE_SIZE, groundY * TILE_SIZE, 'hillardum'));
-        enemies.push(new Enemy((bx + 4) * TILE_SIZE, groundY * TILE_SIZE, b % 2 === 0 ? 'crux_joachimus' : 'grunt'));
-        enemies.push(new Enemy((bx + 5) * TILE_SIZE, (groundY - bh) * TILE_SIZE, b % 2 === 0 ? 'grunt' : 'grenadier'));
-      } else if (levelId === 1) {
-        enemies.push(new Enemy((bx + 3) * TILE_SIZE, groundY * TILE_SIZE, b % 2 === 0 ? 'crux_joachimus' : 'pyro'));
-        enemies.push(new Enemy((bx + 5) * TILE_SIZE, (groundY - bh) * TILE_SIZE, 'sniper'));
-        enemies.push(new Enemy((bx + 4) * TILE_SIZE, (groundY - bh - 3) * TILE_SIZE, 'drone'));
-      } else if (levelId === 2) {
-        enemies.push(new Enemy((bx + 3) * TILE_SIZE, groundY * TILE_SIZE, 'shield'));
-        enemies.push(new Enemy((bx + 6) * TILE_SIZE, groundY * TILE_SIZE, 'pyro'));
-        enemies.push(new Enemy((bx + 4) * TILE_SIZE, (groundY - bh) * TILE_SIZE, 'grenadier'));
-      } else {
-        enemies.push(new Enemy((bx + 2) * TILE_SIZE, groundY * TILE_SIZE, 'shield'));
-        enemies.push(new Enemy((bx + 5) * TILE_SIZE, groundY * TILE_SIZE, b % 2 === 0 ? 'praetorian' : 'pyro'));
-        enemies.push(new Enemy((bx + 4) * TILE_SIZE, (groundY - bh) * TILE_SIZE, 'sniper'));
-        enemies.push(new Enemy((bx + 6) * TILE_SIZE, (groundY - bh - 3) * TILE_SIZE, 'drone'));
-      }
-
-      // Scaffolds: every hero jumps at least 3 tiles, the roofs are 5 or 8 tiles high.
-      const steps = bh > 5 ? [[bx - 4, 3], [bx - 2, 6]] : [[bx - 2, 3]];
-      for (const [col, height] of steps) {
-        map.set(col, groundY - height, 5);
-        map.set(col + 1, groundY - height, 5);
-      }
-
-      props.push(new HazardProp((bx + 2) * TILE_SIZE, groundY * TILE_SIZE, b % 2 === 0 ? 'barrel' : 'canister'));
-      if (wallTile === 4) {
-        map.set(bx + 1, groundY - bh, 4);
-      }
-    }
-
-    // Tunnel bas où se baisser est très utile
-    for (let c = 48; c <= 55; c++) {
-      map.set(c, groundY - 2, 2);
-      map.set(c, groundY - 3, 2);
-    }
-
-    cages.push(new Cage(36 * TILE_SIZE, groundY * TILE_SIZE));
-    cages.push(new Cage(76 * TILE_SIZE, groundY * TILE_SIZE));
-    if (levelId >= 2) {
-      cages.push(new Cage(106 * TILE_SIZE, groundY * TILE_SIZE));
-    }
-
-    checkpoints.push(new Checkpoint(45 * TILE_SIZE, groundY * TILE_SIZE));
-    checkpoints.push(new Checkpoint(88 * TILE_SIZE, groundY * TILE_SIZE));
-
-    const bossX = (cols - 18) * TILE_SIZE;
-    const bossConfigs = [
-      { name: 'CENTURIO FERREUS', style: 'ferreus', hp: 580 },
-      { name: 'CENTURIO VIPERA', style: 'vipera', hp: 850 },
-      { name: 'IGNIS COLOSSUS', style: 'ignis', hp: 1050 },
-      { name: 'MACHINA BELLI', style: 'machina', hp: 1300 }
-    ];
-    const boss = new Boss(bossX, groundY * TILE_SIZE, bossConfigs[levelId]);
-    props.push(new HazardProp((cols - 24) * TILE_SIZE, groundY * TILE_SIZE, 'canister'));
-    props.push(new HazardProp((cols - 12) * TILE_SIZE, groundY * TILE_SIZE, 'barrel'));
-
-    const heli = new ExtractionHeli((cols - 10) * TILE_SIZE, groundY * TILE_SIZE);
-
-    return { map, enemies, props, cages, checkpoints, boss, heli, groundY, isArena: false };
+    return levelId === 5 ? LevelBuilder.buildArena() : LevelBuilder.buildKassandrumDirect();
   }
 
   static buildKassandrumDirect() {
@@ -4908,7 +4764,7 @@ class Game {
     for (let x = 0; x < w; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
     for (let y = 0; y < h; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
 
-    const names = { 0: 'I. VALLUM', 1: 'II. SILVA', 2: 'III. FORNAX', 3: 'IV. FORTIA', 4: 'V. TYRANNI', 6: 'VI. MARE', 7: 'VII. ALPES', 8: 'VIII. URBS', 9: 'IX. CATACUMBAE', 5: 'ARENA' };
+    const names = { 0: 'I. VALLUM', 1: 'II. SILVA', 2: 'III. FORNAX', 3: 'IV. FRATRUM', 4: 'V. TYRANNI', 6: 'VI. MARE', 7: 'VII. ALPES', 8: 'VIII. URBS', 9: 'IX. CATACUMBAE', 5: 'ARENA' };
     const nodes = window.FraterProvinces.ORDER.map((id, i) => ({ id, x: 45 + i * 81, y: i % 2 ? 72 : 124, label: names[id] }));
 
     ctx.strokeStyle = '#F3AF21';
@@ -5465,6 +5321,11 @@ window.onload = function () {
 };
 </script>
 <script src="js/provinces.js"></script>
+<script src="js/niveaux.js"></script>
+<script src="js/bosses.js"></script>
+<script src="js/decor.js"></script>
+<script src="js/portraits.js"></script>
+<script src="js/scenes.js"></script>
 <script src="js/versus.js"></script>
 <script src="js/extras.js"></script>
 </body>
