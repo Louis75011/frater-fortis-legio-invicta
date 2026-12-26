@@ -92,7 +92,7 @@
   };
 
   // t in seconds, on a w x h canvas; drawn in a 640-wide picture, 360 high.
-  function scene(c, w, h, t) {
+  function scene(c, w, h, t, sansAide) {
     rect(c, '#000', 0, 0, w, h);
     const k = Math.min(w / 640, h / 360);
     c.save();
@@ -190,7 +190,7 @@
     c.textAlign = 'right';
     c.font = `600 ${Math.max(11, Math.round(12 * Math.min(1.4, k)))}px system-ui, sans-serif`;
     c.fillStyle = '#8A93B5';
-    c.fillText('Toucher, Entrée ou A pour passer', w - 14, h - 12);
+    if (!sansAide) c.fillText('Toucher, Entrée ou A pour passer', w - 14, h - 12);
   }
 
   function play() {
@@ -246,7 +246,10 @@
     return o.promise;
   }
 
+  window.FraterEntrees = ENTRANCES;
   window.FraterOuverture = {
+    // The three pictures of the opening, for the trailer
+    image: (c, w, h, t) => scene(c, w, h, t, true),
     play,
     ouverte: () => !!opening,
     fermer: () => { if (opening) opening.close(); },
